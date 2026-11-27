@@ -89,7 +89,7 @@ Abra http://localhost:5173. O backend executa `schema.sql` ao iniciar, criando a
 - `POST /api/uploads/validadas` — recebe o upload validado (requer autenticação).
 - `GET /api/dashboard` — retorna as estatísticas persistidas do lote processado mais recente (requer autenticação).
 - `GET /api/dashboard?loteId=<id>` — retorna as estatísticas de um lote específico (requer autenticação).
-- `GET /api/lotes` — lista o histórico de processamento (requer autenticação).
+- `GET /api/dashboard/lotes` — lista o histórico de processamento (requer autenticação).
 - `GET http://localhost:8000/saude` — verifica se o serviço Python está ativo.
 
 As rotas do ETL são destinadas à comunicação entre os serviços; a chave opcional `ETL_API_KEY` deve ser a mesma em `backend/.env` (`ETL_KEY`) e `analytics-python/.env` (`ETL_API_KEY`).
@@ -119,3 +119,36 @@ Esse perfil não compartilha o banco com o ETL Python. Para testar o fluxo compl
 ## Primeiro acesso
 
 Entre com o e-mail definido em `ADMIN_EMAIL` (padrão `admin@cti.local`) e a senha definida em `ADMIN_PASSWORD`. Novos usuários se cadastram em `/cadastro` e só entram depois que o administrador aprovar em **Usuários**.
+
+## Deploy (Azure + Vercel)
+
+| Parte | Onde | Pasta |
+|---|---|---|
+| Banco | Azure PostgreSQL (ou Neon) | — |
+| Python | Azure App Service · Python 3.12 · Linux | `analytics-python` |
+| Java | Azure App Service · Java 21 · Java SE · Linux | `backend` |
+| Site | Vercel · Vite | `frontend` |
+
+Ordem: banco → Python → Java → Vercel → `CORS_ORIGINS` no Java.
+
+### Variáveis de ambiente
+
+**Python** — `DB_HOST`, `DB_PORT=5432`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE=require`, `ETL_API_KEY`, `SCM_DO_BUILD_DURING_DEPLOYMENT=true`.
+Comando de inicialização: `python -m uvicorn api:app --host 0.0.0.0 --port 8000`.
+
+**Java** — `DB_URL=jdbc:postgresql://HOST:5432/BANCO?sslmode=require`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (32+ caracteres), `ETL_URL=https://<python>.azurewebsites.net/etl`, `ETL_KEY` (igual ao `ETL_API_KEY`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS=https://<site>.vercel.app` (sem `/` no fim).
+
+**Vercel** — `VITE_API_URL=https://<java>.azurewebsites.net/api` (com ou sem `/api`).
+
+### Workflows criados pela Azure (Central de Implantação)
+
+O projeto é um monorepo, então o primeiro deploy falha até ajustar as pastas no arquivo que a Azure cria em `.github/workflows/`:
+
+- Python (`main_<app-python>.yml`): `pip install -r analytics-python/requirements.txt` e `cd analytics-python && zip ../release.zip ./* -r`.
+- Java (`main_<app-java>.yml`): `mvn clean install -f backend/pom.xml` e o caminho do artefato `${{ github.workspace }}/backend/target/*.jar`.
+
+### Testar
+
+```powershell
+python testes/testar_tudo.py --back https://<java>.azurewebsites.net --python https://<python>.azurewebsites.net
+```
