@@ -25,10 +25,20 @@ class Pedido(BaseModel):
     linhas: list[dict[str, Any]]
 
 
+# Uma única conexão (pool) com o banco para o serviço inteiro.
+# Antes, cada pedido criava um pool novo e nunca fechava: a memória crescia até o
+# Render (plano grátis, 512 MB) derrubar o processo, e o Java recebia HTTP 502.
+_engine_compartilhado = None
+
+
 def _engine():
+    global _engine_compartilhado
+    if _engine_compartilhado is not None:
+        return _engine_compartilhado
     try:
         engine = criar_engine()
-        criar_tabelas(engine)
+        criar_tabelas(engine)  # cria as tabelas só na primeira vez
+        _engine_compartilhado = engine
         return engine
     except SQLAlchemyError as error:
         logger.exception("Falha ao conectar ou preparar o PostgreSQL")
