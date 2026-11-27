@@ -71,7 +71,9 @@ public class PythonEtlService {
             resp = http.send(req.build(), HttpResponse.BodyHandlers.ofString(UTF_8));
         } catch (IOException e) {  // Python desligado
             log.warn("Falha ao chamar o Python em {}: {}", url, e.getMessage());
-            throw new ApiException(SERVICE_UNAVAILABLE, "Não foi possível falar com o serviço Python. Ele está ligado?");
+            // Mostra o endereço tentado (o ETL_URL) para facilitar achar erro de configuração no deploy
+            throw new ApiException(SERVICE_UNAVAILABLE, "Não foi possível falar com o serviço Python em " + url
+                    + " (" + e.getClass().getSimpleName() + "). Confira o ETL_URL e se o Python está ligado.");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ApiException(SERVICE_UNAVAILABLE, "O envio ao serviço Python foi interrompido.");
