@@ -18,6 +18,22 @@ O Java valida a planilha e encaminha as linhas válidas ao serviço Python. O Py
 - Python 3.10+
 - Docker com Docker Compose, para o PostgreSQL local
 
+## Início rápido (sem Docker)
+
+Na raiz do projeto, só na primeira vez:
+
+```powershell
+npm run setup
+```
+
+Para rodar (frontend, backend e Python juntos):
+
+```powershell
+npm run dev
+```
+
+Abra http://localhost:5173. Neste modo, os usuários ficam em H2 (`backend/data/`) e os lotes em SQLite (`analytics-python/dados-local.db`). As seções abaixo descrevem o modo completo, com PostgreSQL.
+
 ## Preparar o banco local
 
 Na raiz do projeto:
@@ -101,7 +117,7 @@ cd backend
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
-Esse perfil não compartilha o banco com o ETL Python. Para testar o fluxo completo de upload e dashboard, inicie o PostgreSQL e execute os serviços Java e Python com a mesma configuração de banco descrita acima.
+Nesse perfil o Java lê o dashboard pela API Python (`app.dashboard.fonte=python`). Use `npm run dev` para subir os três serviços juntos. No perfil padrão, o dashboard é lido do PostgreSQL.
 
 ## Primeiro acesso
 

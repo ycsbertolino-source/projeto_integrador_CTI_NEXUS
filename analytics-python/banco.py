@@ -218,6 +218,8 @@ def obter_dashboard(engine: Engine, lote_id: int | None = None) -> dict[str, Any
         consulta = select(upload_lote)
         if lote_id is not None:
             consulta = consulta.where(upload_lote.c.id == lote_id)
+        else:
+            consulta = consulta.where(upload_lote.c.status == "PROCESSADO")
         lote = conn.execute(
             consulta.order_by(upload_lote.c.criado_em.desc(), upload_lote.c.id.desc()).limit(1)
         ).mappings().one_or_none()

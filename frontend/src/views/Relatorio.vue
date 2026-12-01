@@ -51,6 +51,10 @@ const dataUploadFormatada = computed(() => {
   return new Date(store.dataUpload).toLocaleString('pt-BR')
 })
 
+function irParaDashboard() {
+  router.push({ name: 'dashboard' })
+}
+
 function voltarParaUpload() {
   router.push({ name: 'upload' })
 }
@@ -107,7 +111,7 @@ function voltarParaUpload() {
       <div class="panel send-panel">
         <div class="send-row">
           <div>
-            <h2>Validar no backend</h2>
+            <h2>Validar</h2>
             <p class="panel-text">
               As {{ store.totalValidas }} linhas válidas serão conferidas de novo pelo Spring Boot
               (POST /api/clientes/validar). As linhas com erro ficam de fora.
@@ -119,7 +123,7 @@ function voltarParaUpload() {
             :disabled="store.validandoBackend || !store.totalValidas || Boolean(store.clientesPreparados)"
             @click="store.validarNoBackend()"
           >
-            {{ store.validandoBackend ? 'Validando...' : store.clientesPreparados ? 'Validado' : 'Validar no backend' }}
+            {{ store.validandoBackend ? 'Validando...' : store.clientesPreparados ? 'Validado' : 'Validar' }}
           </button>
         </div>
 
@@ -133,6 +137,32 @@ function voltarParaUpload() {
         <div v-if="store.clientesPreparados" class="alert alert-success">
           <strong>Dados validados e preparados pelo backend!</strong>
           <p>{{ store.clientesPreparados.length }} clientes prontos para a etapa de Ciência de Dados.</p>
+        </div>
+
+        <!-- Envia ao Python (ETL), que grava o lote e calcula o Dashboard -->
+        <div v-if="store.clientesPreparados && !store.resultadoEnvio" class="send-row send-next">
+          <p class="panel-text">Processe os dados para atualizar o Dashboard.</p>
+          <button type="button" class="primary-button" :disabled="store.enviando" @click="store.enviarValidadas()">
+            {{ store.enviando ? 'Processando...' : 'Processar e enviar ao Dashboard' }}
+          </button>
+        </div>
+
+        <div v-if="store.erroEnvio" class="alert alert-error" role="alert">
+          <strong>Não foi possível processar</strong>
+          <p>{{ store.erroEnvio }}</p>
+        </div>
+
+        <div v-if="store.resultadoEnvio" class="alert alert-success">
+          <strong>Lote {{ store.resultadoEnvio.loteId }} processado!</strong>
+          <p>
+            {{ store.resultadoEnvio.linhasValidas }} linhas enviadas ·
+            {{ store.resultadoEnvio.linhasInvalidas }} descartadas ·
+            {{ store.resultadoEnvio.linhasComAviso }} com aviso.
+          </p>
+          <ul v-if="store.resultadoEnvio.rejeitadas?.length" class="rejected-list">
+            <li v-for="(motivo, i) in store.resultadoEnvio.rejeitadas" :key="i">{{ motivo }}</li>
+          </ul>
+          <button type="button" class="primary-button open-dashboard" @click="irParaDashboard">Abrir Dashboard</button>
         </div>
       </div>
 
@@ -296,6 +326,9 @@ h1 { margin: 0; color: var(--color-heading); font-size: clamp(1.8rem, 4vw, 2.35r
 
 .send-panel { padding: 20px; }
 .send-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+
+.send-next { margin-top: 14px; }
+.open-dashboard { margin-top: 10px; }
 
 .primary-button {
   border: 0;

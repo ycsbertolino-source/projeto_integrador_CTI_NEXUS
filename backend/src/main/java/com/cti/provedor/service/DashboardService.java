@@ -1,5 +1,6 @@
 package com.cti.provedor.service;
 
+import com.cti.provedor.config.AppProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,12 +16,18 @@ public class DashboardService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
-    public DashboardService(JdbcTemplate jdbc, ObjectMapper json) {
+    private final PythonEtlService python;
+    private final boolean lerDoPython;  // true no modo local (sem PostgreSQL)
+
+    public DashboardService(JdbcTemplate jdbc, ObjectMapper json, PythonEtlService python, AppProperties props) {
         this.jdbc = jdbc;
         this.json = json;
+        this.python = python;
+        this.lerDoPython = props.dashboard() != null && "python".equalsIgnoreCase(props.dashboard().fonte());
     }
 
     public Map<String, Object> obterDashboard(Long loteId) {
+        if (lerDoPython) return dashboardDoPython(loteId);
         List<Map<String, Object>> lotes = loteId == null
                 ? jdbc.queryForList("""
                     SELECT id, arquivo_nome, status, linhas_recebidas, linhas_validas,
@@ -56,7 +63,31 @@ public class DashboardService {
         return resultado;
     }
 
+    private Map<String, Object> dashboardDoPython(Long loteId) {
+        Map<String, Object> dados = python.buscarDashboard(loteId).orElse(Map.of());
+        if (dados.get("estatisticas") == null) return Map.of();
+        Map<String, Object> resultado = new LinkedHashMap<>(dados);
+        resultado.put("loteId", dados.get("id"));
+        return resultado;
+    }
+
+    /** Mesmos nomes de campo da consulta SQL de listarLotes. */
+    private static Map<String, Object> loteDoPython(Map<String, Object> lote) {
+        Map<String, Object> saida = new LinkedHashMap<>();
+        saida.put("loteId", lote.get("id"));
+        saida.put("arquivoNome", lote.get("arquivo_nome"));
+        saida.put("status", lote.get("status"));
+        saida.put("linhasRecebidas", lote.get("linhas_recebidas"));
+        saida.put("linhasValidas", lote.get("linhas_validas"));
+        saida.put("linhasInvalidas", lote.get("linhas_invalidas"));
+        saida.put("linhasComAviso", lote.get("linhas_com_aviso"));
+        saida.put("criadoEm", lote.get("criado_em"));
+        saida.put("mensagemErro", lote.get("mensagem_erro"));
+        return saida;
+    }
+
     public List<Map<String, Object>> listarLotes() {
+        if (lerDoPython) return python.buscarLotes().stream().map(DashboardService::loteDoPython).toList();
         return jdbc.queryForList("""
                 SELECT id AS "loteId", arquivo_nome AS "arquivoNome", status,
                        linhas_recebidas AS "linhasRecebidas", linhas_validas AS "linhasValidas",

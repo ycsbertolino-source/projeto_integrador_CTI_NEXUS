@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -37,7 +38,9 @@ public class PythonEtlService {
     public PythonEtlService(AppProperties props, ObjectMapper json) {
         this.url = props.etl().url();
         this.chave = props.etl().key() == null ? "" : props.etl().key().trim();
-        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        this.http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)  // o uvicorn não aceita o upgrade para HTTP/2
+                .connectTimeout(Duration.ofSeconds(10)).build();
         this.json = json;
     }
 
@@ -64,11 +67,38 @@ public class PythonEtlService {
         return chamar(req);
     }
 
+    /** GET /dashboard no Python; vazio se ainda não houver lote. */
+    public Optional<Map<String, Object>> buscarDashboard(Long loteId) {
+        HttpResponse<String> resp = executar(get(loteId == null ? "/dashboard" : "/dashboard/" + loteId));
+        if (resp.statusCode() == 404) return Optional.empty();
+        return Optional.of(ler(resp, new TypeReference<Map<String, Object>>() {}));
+    }
+
+    /** GET /lotes no Python: o histórico de processamento. */
+    public List<Map<String, Object>> buscarLotes() {
+        return ler(executar(get("/lotes")), new TypeReference<List<Map<String, Object>>>() {});
+    }
+
+    private HttpRequest.Builder get(String caminho) {
+        String base = url.replaceAll("/etl/?$", "");
+        return HttpRequest.newBuilder(URI.create(base + caminho)).timeout(Duration.ofSeconds(30)).GET();
+    }
+
     private Map<String, Object> chamar(HttpRequest.Builder req) {
+        Map<String, Object> resultado = ler(executar(req), new TypeReference<Map<String, Object>>() {});
+        if (!Boolean.TRUE.equals(resultado.get("ok"))
+                || !(resultado.get("loteId") instanceof Number)
+                || !(resultado.get("estatisticas") instanceof Map<?, ?>)) {
+            log.warn("Python retornou dados incompletos para um upload.");
+            throw new ApiException(BAD_GATEWAY, "O serviço Python retornou dados incompletos.");
+        }
+        return resultado;
+    }
+
+    private HttpResponse<String> executar(HttpRequest.Builder req) {
         if (!chave.isEmpty()) req.header("X-ETL-Key", chave);
-        HttpResponse<String> resp;
         try {
-            resp = http.send(req.build(), HttpResponse.BodyHandlers.ofString(UTF_8));
+            return http.send(req.build(), HttpResponse.BodyHandlers.ofString(UTF_8));
         } catch (IOException e) {  // Python desligado
             log.warn("Falha ao chamar o Python em {}: {}", url, e.getMessage());
             throw new ApiException(SERVICE_UNAVAILABLE, "Não foi possível falar com o serviço Python. Ele está ligado?");
@@ -76,19 +106,15 @@ public class PythonEtlService {
             Thread.currentThread().interrupt();
             throw new ApiException(SERVICE_UNAVAILABLE, "O envio ao serviço Python foi interrompido.");
         }
+    }
+
+    private <T> T ler(HttpResponse<String> resp, TypeReference<T> tipo) {
         if (resp.statusCode() != 200) {
             log.warn("Python respondeu {}: {}", resp.statusCode(), resp.body());
             throw new ApiException(BAD_GATEWAY, "O serviço Python respondeu com erro (HTTP " + resp.statusCode() + ").");
         }
         try {
-            Map<String, Object> resultado = json.readValue(resp.body(), new TypeReference<>() {});
-            if (!Boolean.TRUE.equals(resultado.get("ok"))
-                    || !(resultado.get("loteId") instanceof Number)
-                    || !(resultado.get("estatisticas") instanceof Map<?, ?>)) {
-                log.warn("Python retornou dados incompletos para um upload.");
-                throw new ApiException(BAD_GATEWAY, "O serviço Python retornou dados incompletos.");
-            }
-            return resultado;
+            return json.readValue(resp.body(), tipo);
         } catch (JsonProcessingException e) {
             log.warn("Python retornou uma resposta inválida: {}", e.getMessage());
             throw new ApiException(BAD_GATEWAY, "O serviço Python retornou uma resposta inválida.");

@@ -2,7 +2,8 @@
   "name": "projeto-integrador-cti-nexus",
   "version": "1.0.0",
   "scripts": {
-    "dev": "concurrently -n FRONT,BACK -c cyan,green \"npm run dev --prefix frontend\" \"cd backend && mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local\""
+    "setup": "npm ci && npm ci --prefix frontend && cd analytics-python && py -m venv .venv && .venv\\Scripts\\python.exe -m pip install -r requirements.txt",
+    "dev": "concurrently -n FRONT,BACK,ETL -c cyan,green,yellow \"npm run dev --prefix frontend\" \"cd backend && .\\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local\" \"cd analytics-python && .venv\\Scripts\\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000 --env-file local.env\""
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
