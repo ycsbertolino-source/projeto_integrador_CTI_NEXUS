@@ -72,7 +72,11 @@ def etl(
 
 
 @app.post("/testar")
-def testar(linhas: list[dict[str, Any]]):
+def testar(
+    linhas: list[dict[str, Any]],
+    x_etl_key: str | None = Header(default=None, alias="X-ETL-Key"),
+):
+    _validar_chave(x_etl_key)
     resultado = tratar(linhas)
     return {
         "linhas": resultado.tratado.to_dict(orient="records"),

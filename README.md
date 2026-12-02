@@ -65,7 +65,7 @@ cd analytics-python
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn api:app --host 0.0.0.0 --port 8000
+uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
 **Terminal 2 — Backend Java**
@@ -102,8 +102,11 @@ cd backend
 cd ..\analytics-python
 py -m unittest discover -s tests
 cd ..\frontend
+npm test
 npm run build
 ```
+
+Planilhas prontas para testar o upload ficam em `testes/planilhas/`: `teste_validos.csv` (10 linhas válidas) e `teste_erros.csv` (1 válida e 19 com erro, uma para cada regra).
 
 ## Modo local sem PostgreSQL
 
@@ -118,7 +121,7 @@ Esse perfil não compartilha o banco com o ETL Python. Para testar o fluxo compl
 
 ## Primeiro acesso
 
-Entre com o e-mail definido em `ADMIN_EMAIL` (padrão `admin@cti.local`) e a senha definida em `ADMIN_PASSWORD`. Novos usuários se cadastram em `/cadastro` e só entram depois que o administrador aprovar em **Usuários**.
+Entre com o e-mail definido em `ADMIN_EMAIL` (padrão `admin@cti.local`) e a senha definida em `ADMIN_PASSWORD`. Depois de 5 senhas erradas, o login daquele e-mail fica bloqueado por 15 minutos. Novos usuários se cadastram em `/cadastro` e só entram depois que o administrador aprovar em **Usuários**.
 
 ## Deploy (Azure + Vercel)
 

@@ -88,6 +88,17 @@ class ClienteValidacaoControllerTest {
                 .andExpect(jsonPath("$.erro").value("Código repetido na planilha: CTI001"));
     }
 
+    @Test // Service: segmento fora da lista -> 400 (mesma regra do upload completo)
+    void segmentoDesconhecidoDevolveRegraDeNegocio() throws Exception {
+        String json = """
+                [{"codigoCliente": "CTI004", "nomeCliente": "X", "consultor": "Ana", "segmento": "Agro",
+                  "nivelCliente": "B", "faturamentoAnual": 10, "servicosContratados": "CRM",
+                  "dataContratacao": "2025-01-15"}]""";
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Segmento não reconhecido em CTI004: Agro"));
+    }
+
     @Test // Data impossível -> 400 apontando o campo
     void dataInvalidaApontaOCampo() throws Exception {
         String json = """

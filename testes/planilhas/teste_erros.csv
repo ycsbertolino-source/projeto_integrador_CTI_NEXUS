@@ -1,0 +1,21 @@
+﻿codigo_cliente,nome_cliente,consultor,segmento,nivel_cliente,faturamento_anual,servicos_contratados,data_contratacao,cidade,uf
+CTI101,Cliente Correto,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+,Sem Codigo,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+ABC01,Codigo Invalido,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+CTI101,Codigo Duplicado,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+CTI102,,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+CTI103,Sem Consultor,,Indústria,A,100000,CRM,10/01/2025,São Paulo,SP
+CTI104,Sem Segmento,João Silva,,A,100000,CRM,10/01/2025,São Paulo,SP
+CTI105,Sem Nivel,João Silva,Indústria,,100000,CRM,10/01/2025,São Paulo,SP
+CTI106,Nivel Invalido,João Silva,Indústria,D,100000,CRM,10/01/2025,São Paulo,SP
+CTI107,Sem Faturamento,João Silva,Indústria,A,,CRM,10/01/2025,São Paulo,SP
+CTI108,Faturamento Texto,João Silva,Indústria,A,abc,CRM,10/01/2025,São Paulo,SP
+CTI109,Faturamento Zero,João Silva,Indústria,A,0,CRM,10/01/2025,São Paulo,SP
+CTI110,Faturamento Negativo,João Silva,Indústria,A,-500,CRM,10/01/2025,São Paulo,SP
+CTI111,Sem Servicos,João Silva,Indústria,A,100000,,10/01/2025,São Paulo,SP
+CTI112,Sem Data,João Silva,Indústria,A,100000,CRM,,São Paulo,SP
+CTI113,Data Inexistente,João Silva,Indústria,A,100000,CRM,31/02/2025,São Paulo,SP
+CTI114,Data Antiga,João Silva,Indústria,A,100000,CRM,01/01/1989,São Paulo,SP
+CTI115,UF Invalida,João Silva,Indústria,A,100000,CRM,10/01/2025,São Paulo,SPO
+CTI116,Varios Erros,,Indústria,X,0,,99/99/2025,São Paulo,S1
+CTI117,Segmento Desconhecido,João Silva,Agro,A,100000,CRM,10/01/2025,São Paulo,SP

@@ -25,14 +25,30 @@ def _chave_sem_acento(valor: str) -> str:
     ).upper()
 
 
+PARTICULAS = {"de", "da", "do", "das", "dos", "e"}
+SIGLAS = {"crm": "CRM", "erp": "ERP", "saas": "SaaS", "ti": "TI", "vpn": "VPN", "bi": "BI"}
+
+
 def titulo(valor: Any) -> str:
-    texto = _texto(valor)
-    return " ".join(parte.capitalize() for parte in texto.split())
+    # Mesma regra do Padronizacao.java: "maria da silva" -> "Maria da Silva"
+    return " ".join(
+        parte.lower() if indice > 0 and parte.lower() in PARTICULAS else parte.capitalize()
+        for indice, parte in enumerate(_texto(valor).split())
+    )
+
+
+def titulo_servico(valor: Any) -> str:
+    # "crm" -> "CRM", "suporte" -> "Suporte"
+    return " ".join(SIGLAS.get(parte.lower(), parte) for parte in titulo(valor).split())
 
 
 def padronizar_segmento(valor: Any) -> str:
     texto = _texto(valor)
     mapa = {
+        "COM": "Comércio",
+        "SERV": "Serviços",
+        "TEC": "Tecnologia",
+        "TI": "Tecnologia",
         "IND": "Indústria",
         "INDUSTRIA": "Indústria",
         "COMERCIO": "Comércio",
@@ -46,7 +62,7 @@ def padronizar_segmento(valor: Any) -> str:
 
 
 def padronizar_servicos(valor: Any) -> list[str]:
-    return list(dict.fromkeys(titulo(item) for item in re.split(r"[;,]", _texto(valor)) if item.strip()))
+    return list(dict.fromkeys(titulo_servico(item) for item in re.split(r"[;,]", _texto(valor)) if item.strip()))
 
 
 def parse_numero(valor: Any) -> Decimal | None:

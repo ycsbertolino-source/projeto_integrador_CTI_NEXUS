@@ -58,6 +58,10 @@ public class ClienteValidacaoService { // classe de regras complementares
             if (!codigos.add(codigo)) { // se já existe, é repetido
                 throw new IllegalArgumentException("Código repetido na planilha: " + codigo); // erro claro
             } // fim do if
+            if (Padronizacao.segmento(cliente.segmento()) == null) { // mesma regra do upload completo
+                throw new IllegalArgumentException("Segmento não reconhecido em " + codigo + ": "
+                        + cliente.segmento().trim()); // erro claro
+            } // fim do if
         } // fim do for
 
         return clientes.stream() // transforma a lista em fluxo de processamento
@@ -70,7 +74,7 @@ public class ClienteValidacaoService { // classe de regras complementares
                 c.codigoCliente().trim().toUpperCase(Locale.ROOT), // remove espaços do código
                 c.nomeCliente().trim(), // remove espaços do nome
                 formatarNome(c.consultor()), // deixa consultor mais legível
-                padronizarSegmento(c.segmento()), // normaliza o segmento
+                Padronizacao.segmento(c.segmento()), // nome oficial (já conferido em validarEPreparar)
                 c.nivelCliente().trim().toUpperCase(Locale.ROOT), // nível sempre em maiúsculo
                 c.faturamentoAnual(), // mantém valor numérico validado
                 c.servicosContratados().trim(), // remove espaços dos serviços
@@ -79,21 +83,6 @@ public class ClienteValidacaoService { // classe de regras complementares
                 c.uf() == null ? "" : c.uf().trim().toUpperCase(Locale.ROOT) // UF opcional em maiúsculo
         ); // fim do novo DTO
     } // fim do método padronizar
-
-    private String padronizarSegmento(String segmento) { // recebe segmento da planilha
-        String s = segmento.trim().toLowerCase(Locale.ROOT); // remove espaços e deixa minúsculo
-        if (s.equals("ind.") || s.equals("industria") || s.equals("indústria")) { // variações de indústria
-            return "Indústria"; // retorna padrão único
-        } // fim do if
-        if (s.equals("comercio") || s.equals("comércio")) { // variações de comércio
-            return "Comércio"; // retorna padrão único
-        } // fim do if
-        if (s.equals("servicos") || s.equals("serviços")) { // variações de serviços
-            return "Serviços"; // retorna padrão único
-        } // fim do if
-        String oficial = Padronizacao.segmento(segmento); // outras variações (Saúde, Educação, TI...)
-        return oficial != null ? oficial : segmento.trim(); // se não conhece, mantém texto sem espaços extras
-    } // fim do método
 
     private String formatarNome(String nome) { // recebe nome do consultor
         // "ANA SOUZA" -> "Ana Souza" (cada palavra com a primeira letra maiúscula; "da", "de" ficam minúsculos)

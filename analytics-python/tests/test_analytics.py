@@ -4,7 +4,7 @@ from unittest.mock import patch
 from sqlalchemy import create_engine, select
 
 from analise import calcular
-from banco import criar_tabelas, obter_dashboard, upload_lote
+from banco import criar_lote, criar_tabelas, marcar_erro, obter_dashboard, upload_lote
 from api import Pedido, dashboard, etl, lotes
 from limpeza import tratar
 from main import processar_lote
@@ -38,6 +38,23 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(resultado.tratado.iloc[0]["segmento"], "Indústria")
         self.assertEqual(estatisticas["resumo"]["media"], 1850000)
         self.assertEqual(estatisticas["totalContratos"], 2)
+
+    def test_standardizes_acronyms_particles_and_segment_aliases(self):
+        linha = {
+            "codigo_cliente": "CTI010", "nome_cliente": "Loja Dez", "consultor": "ana da silva",
+            "segmento": "TI", "nivel_cliente": "A", "faturamento_anual": 10,
+            "servicos_contratados": "crm, CRM; SaaS", "data_contratacao": "2025-01-15",
+        }
+        tratada = tratar([linha]).tratado.iloc[0]
+        self.assertEqual(tratada["consultor"], "Ana da Silva")
+        self.assertEqual(tratada["segmento"], "Tecnologia")
+        self.assertEqual(tratada["servicos_contratados"], ["CRM", "SaaS"])
+
+    def test_latest_dashboard_ignores_failed_lots(self):
+        self.assertIsNone(obter_dashboard(self.engine))
+        lote_id = criar_lote(self.engine, "falhou.csv", 1, 0, 0)
+        marcar_erro(self.engine, lote_id, "erro")
+        self.assertIsNone(obter_dashboard(self.engine))
 
     def test_processes_and_persists_lot_and_statistics(self):
         payload = {
