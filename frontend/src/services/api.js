@@ -10,6 +10,7 @@ const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8080').trim().re
 const api = axios.create({ // Cria uma instância reutilizável
   baseURL: BASE, // ex.: https://cti-api-SEUNOME.azurewebsites.net
   headers: { 'Content-Type': 'application/json' }, // Envia JSON
+  timeout: 120000, // 2 min: sem resposta, desiste e mostra erro em vez de carregar para sempre
 })
 
 api.interceptors.request.use((config) => { // Executa antes de cada requisição

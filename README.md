@@ -65,7 +65,7 @@ cd analytics-python
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn api:app --host 127.0.0.1 --port 8000
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
 **Terminal 2 — Backend Java**
@@ -83,6 +83,13 @@ npm run dev
 ```
 
 Abra http://localhost:5173. O backend executa `schema.sql` ao iniciar, criando as tabelas necessárias no PostgreSQL.
+
+## Problemas comuns no Windows
+
+- **Docker Desktop:** instale com `winget install -e --id Docker.DockerDesktop` e use o backend WSL 2. Se aparecer "Virtual Machine Platform is not enabled", rode no PowerShell como administrador `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -All` e **reinicie o Windows**. Antes de `npm run dev:completo`, espere o Docker Desktop mostrar "Engine running".
+- **`uvicorn.exe` bloqueado pelo Device Guard / Controle Inteligente de Aplicativos:** use `python -m uvicorn` em vez de `uvicorn` (os scripts do `package.json` já fazem isso).
+- **`py` ou `python` não encontrado:** instale com `winget install -e --id Python.Python.3.12`.
+- **Login carregando sem parar:** confira se o backend está ligado. Se o PC entrou em suspensão, recarregue a página (Ctrl+Shift+R).
 
 ## API analítica
 
