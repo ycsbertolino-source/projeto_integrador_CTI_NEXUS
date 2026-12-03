@@ -3,7 +3,6 @@ package com.cti.provedor.config;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Lê tudo que começa com "app." no application.properties. */
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(Jwt jwt, Cors cors, Admin admin, Upload upload, Etl etl) {
 

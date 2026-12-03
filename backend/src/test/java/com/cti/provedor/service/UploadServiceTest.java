@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** Upload completo: o Java valida de novo e só manda ao Python as linhas válidas. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:upload;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
@@ -33,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class UploadServiceTest {
 
     @Autowired UploadService upload;
-    @MockitoBean PythonEtlService python;  // o Python de mentira: não precisa estar ligado
+    @MockitoBean PythonEtlService python;
 
     private static LinhaEnvio linha(int numero, String codigo, String segmento, String faturamento) {
         return new LinhaEnvio(numero, codigo, "Cliente " + codigo, "ana souza", segmento, "a", faturamento,
@@ -48,8 +47,8 @@ class UploadServiceTest {
 
         Map<String, Object> resposta = upload.receberValidadas(new EnvioValidadasRequest("clientes.csv", 3, List.of(
                 linha(2, "CTI001", "IND.", "R$ 1.850,00"),
-                linha(3, "CTI002", "Agro", "100"),      // segmento desconhecido
-                linha(4, "CTI001", "Comércio", "100")   // código repetido
+                linha(3, "CTI002", "Agro", "100"),
+                linha(4, "CTI001", "Comércio", "100")
         )));
 
         ArgumentCaptor<List<Map<String, Object>>> enviadas = ArgumentCaptor.forClass(List.class);

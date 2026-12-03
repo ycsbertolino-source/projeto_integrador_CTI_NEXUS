@@ -6,14 +6,12 @@ import { useAuthStore } from '@/stores/authStore'
 const router = useRouter()
 const authStore = useAuthStore()
 
-// Dados vêm do backend (GET /api/auth/me). Nome e e-mail só o administrador altera.
 const profile = computed(() => ({
   name: authStore.user?.name || '',
   email: authStore.user?.email || '',
   role: authStore.user?.role || 'user',
 }))
 
-// ---- Trocar senha (PATCH /api/auth/senha) ----
 const senha = ref({ atual: '', nova: '', confirmar: '' })
 const senhaMsg = ref({ type: '', text: '' })
 const salvandoSenha = ref(false)
@@ -25,7 +23,6 @@ async function trocarSenha() {
     senhaMsg.value = { type: 'error', text: 'Preencha os três campos.' }
     return
   }
-  // Mesma regra do backend: 8 a 72 caracteres, com letras e números
   if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(nova)) {
     senhaMsg.value = { type: 'error', text: 'A nova senha deve ter de 8 a 72 caracteres, com letras e números.' }
     return

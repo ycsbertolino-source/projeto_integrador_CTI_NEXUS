@@ -9,7 +9,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/** Busca o usuário no PostgreSQL. Só contas APROVADAS ficam habilitadas. */
 @Service
 public class UsuarioDetailsService implements UserDetailsService {
 
@@ -24,8 +23,8 @@ public class UsuarioDetailsService implements UserDetailsService {
         Usuario u = repo.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
         return User.withUsername(u.getEmail())
-                .password(u.getSenhaHash())                    // hash BCrypt
-                .authorities("ROLE_" + u.getPerfil().name())   // ROLE_USER ou ROLE_ADMIN
+                .password(u.getSenhaHash())
+                .authorities("ROLE_" + u.getPerfil().name())
                 .disabled(u.getStatus() != StatusUsuario.APROVADO)
                 .build();
     }

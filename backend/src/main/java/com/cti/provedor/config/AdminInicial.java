@@ -12,9 +12,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/** Se ainda não existe, cria o ADMIN com o e-mail e a senha do .env. Ele aprova os demais. */
 @Component
-public class AdminInicial implements ApplicationRunner {  // roda quando o servidor liga
+public class AdminInicial implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminInicial.class);
 
@@ -33,7 +32,7 @@ public class AdminInicial implements ApplicationRunner {  // roda quando o servi
         var cfg = props.admin();
         if (cfg == null || cfg.email() == null || cfg.email().isBlank()) return;
         String email = cfg.email().trim().toLowerCase();
-        if (repo.existsByEmailIgnoreCase(email)) return;  // já existe: não cria de novo
+        if (repo.existsByEmailIgnoreCase(email)) return;
         if (cfg.senha() == null || cfg.senha().isBlank()) {
             log.warn("Administrador inicial NÃO criado: defina ADMIN_PASSWORD no backend/.env");
             return;
@@ -44,7 +43,7 @@ public class AdminInicial implements ApplicationRunner {  // roda quando o servi
         admin.setEmail(email);
         admin.setSenhaHash(encoder.encode(cfg.senha()));
         admin.setPerfil(PerfilUsuario.ADMIN);
-        admin.setStatus(StatusUsuario.APROVADO);  // já nasce aprovado
+        admin.setStatus(StatusUsuario.APROVADO);
         admin.setCriadoEm(Datas.agoraUtc());
         repo.save(admin);
         log.warn("Administrador inicial criado: {} (troque a senha via ADMIN_PASSWORD no .env)", email);

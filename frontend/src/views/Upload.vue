@@ -32,17 +32,13 @@ function removerArquivo() {
 	store.limpar()
 }
 
-// Envia o arquivo pro store (lê, trata e valida) e, se não houver erro
-// global de leitura, navega pra tela de relatório.
 async function enviarParaValidacao() {
 	if (!selectedFile.value) return
 	enviando.value = true
 	await store.lerArquivo(selectedFile.value)
 	enviando.value = false
 
-	// Se houver erros de validação por linha, permanecemos aqui e mostramos os detalhes
 	if (store.totalComErro > 0) {
-		// não navegar, mostrar painel de erros
 		return
 	}
 
@@ -96,7 +92,6 @@ async function enviarParaValidacao() {
 			</div>
 		</div>
 
-		<!-- Painel de erros de validação (aparece quando planilha foi processada e contém erros) -->
 		<section v-if="store.processado && store.totalComErro > 0" class="error-panel" style="margin-top:18px;">
 			<div class="panel-heading" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 				<div>

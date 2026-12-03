@@ -1,77 +1,73 @@
 <script setup>
-// DashboardView.vue — gráficos com os dados que o Python calculou e GRAVOU NO BANCO (Azure ou Neon).
-// Caminho do dado: banco (dashboard_lote) -> Spring GET /api/dashboard -> esta tela -> Chart.js.
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue' // reactive: objeto reativo só desta tela
-import { useRoute, useRouter } from 'vue-router' // lê/atualiza o ?loteId= da URL
-import { dashboardService, mensagemDeErro } from '@/services/api' // chamadas ao backend (sem store: só esta tela usa)
-import BaseChart from '@/components/BaseChart.vue' // desenha gráficos
-import KpiCard from '@/components/KpiCard.vue' // cartão de número
-import StatusBadge from '@/components/StatusBadge.vue' // etiqueta de status
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { dashboardService, mensagemDeErro } from '@/services/api'
+import BaseChart from '@/components/BaseChart.vue'
+import KpiCard from '@/components/KpiCard.vue'
+import StatusBadge from '@/components/StatusBadge.vue'
 
 const route = useRoute()
 const router = useRouter()
 
-const moeda = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })) // 1500 -> R$ 1.500,00
-const numero = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 })) // 1234.5 -> 1.234,5
-const dataHora = (t) => (t ? new Date(t).toLocaleString('pt-BR') : '—') // "2026-10-28T17:05:00" -> 28/10/2026 17:05:00
+const moeda = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+const numero = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 }))
+const dataHora = (t) => (t ? new Date(t).toLocaleString('pt-BR') : '—')
 const NOMES_MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-const rotuloMes = (texto) => { // "2024-03" -> "Mar/24"
+const rotuloMes = (texto) => {
   const [ano, mes] = String(texto).split('-').map(Number)
   return NOMES_MES[mes - 1] ? `${NOMES_MES[mes - 1]}/${String(ano).slice(2)}` : texto
 }
 
-const dash = reactive({ // dados só desta tela (por isso não precisa de Pinia)
-  lote: null, // o lote mostrado (status, totais)
-  geradoEm: null, // quando o Python gravou as contas
-  estatisticas: null, // JSON do Python (null enquanto o ETL não terminou)
-  lotes: [], // histórico de lotes gravados no banco (para a caixa de escolha)
-  erro: '', // mensagem de erro
-  carregando: false, // true durante a busca
-  async carregar(loteId) { // GET /api/dashboard
-    this.carregando = true; this.erro = '' // começa
+const dash = reactive({
+  lote: null,
+  geradoEm: null,
+  estatisticas: null,
+  lotes: [],
+  erro: '',
+  carregando: false,
+  async carregar(loteId) {
+    this.carregando = true; this.erro = ''
     try {
-      const resp = await dashboardService.obter(loteId) // pede ao Spring, que lê o banco
-      this.lote = resp.lote; this.geradoEm = resp.geradoEm; this.estatisticas = resp.estatisticas // guarda o lote e o JSON (ou null)
+      const resp = await dashboardService.obter(loteId)
+      this.lote = resp.lote; this.geradoEm = resp.geradoEm; this.estatisticas = resp.estatisticas
     } catch (e) {
       this.lote = null; this.estatisticas = null
-      this.erro = mensagemDeErro(e, 'Não foi possível carregar os gráficos.') // 404 = ainda não há lote no banco
+      this.erro = mensagemDeErro(e, 'Não foi possível carregar os gráficos.')
     } finally {
-      this.carregando = false // desliga o 'Carregando...'
+      this.carregando = false
     }
   },
-  async carregarLotes() { // GET /api/dashboard/lotes
-    try { this.lotes = await dashboardService.lotes() } catch { this.lotes = [] } // se falhar, a caixa fica vazia
+  async carregarLotes() {
+    try { this.lotes = await dashboardService.lotes() } catch { this.lotes = [] }
   },
 })
-const escolhido = ref(route.query.loteId ? String(route.query.loteId) : '') // id do lote escolhido ('' = o mais recente). Vem da tela Relatórios pelo ?loteId=
-const d = computed(() => dash.estatisticas) // atalho: d.value.resumo, d.value.porSegmento...
-let relogio = null // guarda o timer de atualização
+const escolhido = ref(route.query.loteId ? String(route.query.loteId) : '')
+const d = computed(() => dash.estatisticas)
+let relogio = null
 
-// Cada gráfico lê uma lista que o Python gravou no JSON e separa em "nomes" e "números".
-const seg = computed(() => d.value?.porSegmento ?? []) // clientes por segmento
-const niv = computed(() => d.value?.porNivel ?? []) // clientes por nível
-const con = computed(() => d.value?.porConsultor ?? []) // faturamento por consultor
-const ser = computed(() => d.value?.porServico ?? []) // serviços mais contratados (clientes que contrataram)
-const mes = computed(() => d.value?.porMes ?? []) // contratações por mês
-const top = computed(() => d.value?.topClientes ?? []) // os 5 maiores clientes
+const seg = computed(() => d.value?.porSegmento ?? [])
+const niv = computed(() => d.value?.porNivel ?? [])
+const con = computed(() => d.value?.porConsultor ?? [])
+const ser = computed(() => d.value?.porServico ?? [])
+const mes = computed(() => d.value?.porMes ?? [])
+const top = computed(() => d.value?.topClientes ?? [])
 
-async function buscar() { // pede os dados ao Spring
-  await dash.carregar(escolhido.value || undefined) // sem escolha: o Spring devolve o último lote PROCESSADO
-  const processando = dash.lote?.status === 'PROCESSANDO' // o Python ainda está trabalhando?
-  if (processando && !relogio) relogio = setInterval(buscar, 5000) // pergunta de novo a cada 5 s
-  if (!processando && relogio) { clearInterval(relogio); relogio = null } // terminou (ou deu erro): para o timer
+async function buscar() {
+  await dash.carregar(escolhido.value || undefined)
+  const processando = dash.lote?.status === 'PROCESSANDO'
+  if (processando && !relogio) relogio = setInterval(buscar, 5000)
+  if (!processando && relogio) { clearInterval(relogio); relogio = null }
 }
 
-async function trocarLote() { // a pessoa escolheu outro lote na caixa
-  if (relogio) { clearInterval(relogio); relogio = null } // para o timer antigo
-  router.replace({ query: escolhido.value ? { loteId: escolhido.value } : {} }) // guarda a escolha na URL
-  await buscar() // busca o lote escolhido
+async function trocarLote() {
+  if (relogio) { clearInterval(relogio); relogio = null }
+  router.replace({ query: escolhido.value ? { loteId: escolhido.value } : {} })
+  await buscar()
 }
 
-onMounted(async () => { await dash.carregarLotes(); await buscar() }) // ao abrir: lista os lotes e mostra o mais recente
-onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sair
+onMounted(async () => { await dash.carregarLotes(); await buscar() })
+onBeforeUnmount(() => relogio && clearInterval(relogio))
 
-// ---- Exportar: abre uma janela com o resumo pronta para imprimir ou salvar em PDF ----
 function escaparHtml(valor) {
   return String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }
@@ -103,20 +99,20 @@ function exportar() {
 
 <template>
   <section class="page-container">
-    <header class="page-header"> <!-- título + caixa de escolha -->
+    <header class="page-header">
       <div>
         <p class="eyebrow">Central de inteligência</p>
         <h1>Gráficos da carteira</h1>
-        <p v-if="dash.lote" class="subtitle lote-info"> <!-- mostra o lote só se já existir -->
+        <p v-if="dash.lote" class="subtitle lote-info">
           Lote #{{ dash.lote.id }} · {{ dash.lote.arquivoNome }} · enviado em {{ dataHora(dash.lote.enviadoEm) }}
           <StatusBadge :status="dash.lote.status" />
         </p>
       </div>
       <div class="header-actions">
-        <label v-if="dash.lotes.length" class="lote-select"> <!-- caixa de escolha do lote -->
+        <label v-if="dash.lotes.length" class="lote-select">
           Planilha (lote)
-          <select v-model="escolhido" @change="trocarLote"> <!-- ao trocar, busca de novo -->
-            <option value="">Mais recente processado</option> <!-- padrão -->
+          <select v-model="escolhido" @change="trocarLote">
+            <option value="">Mais recente processado</option>
             <option v-for="l in dash.lotes" :key="l.id" :value="String(l.id)">#{{ l.id }} · {{ l.arquivoNome }} · {{ l.status }}</option>
           </select>
         </label>
@@ -124,23 +120,23 @@ function exportar() {
       </div>
     </header>
 
-    <p v-if="dash.erro" class="aviso aviso-laranja">{{ dash.erro }} <RouterLink to="/app/upload">Enviar planilha</RouterLink></p> <!-- ex.: nenhum lote ainda -->
+    <p v-if="dash.erro" class="aviso aviso-laranja">{{ dash.erro }} <RouterLink to="/app/upload">Enviar planilha</RouterLink></p>
     <p v-else-if="dash.carregando && !d" class="aviso">Carregando...</p>
-    <p v-else-if="dash.lote?.status === 'ERRO'" class="aviso aviso-vermelho">O Python não conseguiu processar este lote: {{ dash.lote.mensagem }}</p> <!-- o Python gravou ERRO: mostra o motivo -->
-    <p v-else-if="dash.lote && !d" class="aviso aviso-azul">O Python está processando a planilha. Esta tela atualiza sozinha.</p> <!-- lote existe, mas o Python ainda não terminou -->
+    <p v-else-if="dash.lote?.status === 'ERRO'" class="aviso aviso-vermelho">O Python não conseguiu processar este lote: {{ dash.lote.mensagem }}</p>
+    <p v-else-if="dash.lote && !d" class="aviso aviso-azul">O Python está processando a planilha. Esta tela atualiza sozinha.</p>
 
-    <template v-if="d"> <!-- só mostra os gráficos se há dados -->
+    <template v-if="d">
       <p class="origem">Dados lidos do banco (tabela <b>dashboard_lote</b>) · calculados pelo Python em {{ dataHora(dash.geradoEm) }}</p>
 
-      <div class="kpi-grid"> <!-- cartões de resumo -->
+      <div class="kpi-grid">
         <KpiCard titulo="Clientes" :valor="String(d.totalClientes ?? 0)" />
         <KpiCard titulo="Faturamento total" :valor="moeda(d.resumo?.total)" />
-        <KpiCard titulo="Média" :valor="moeda(d.resumo?.media)" destaque /> <!-- média calculada pelo Python -->
+        <KpiCard titulo="Média" :valor="moeda(d.resumo?.media)" destaque />
         <KpiCard titulo="Mediana" :valor="moeda(d.resumo?.mediana)" />
         <KpiCard titulo="Desvio padrão" :valor="moeda(d.resumo?.desvioPadrao)" />
       </div>
 
-      <div class="chart-grid"> <!-- 1 coluna no celular, 2 no computador -->
+      <div class="chart-grid">
         <div class="panel">
           <h2>Clientes por segmento</h2>
           <BaseChart tipo="bar" titulo="Clientes" :rotulos="seg.map((x) => x.segmento)" :valores="seg.map((x) => x.clientes)" />
@@ -163,7 +159,7 @@ function exportar() {
         </div>
       </div>
 
-      <div v-if="top.length" class="panel table-panel"> <!-- tabela: os 5 maiores clientes -->
+      <div v-if="top.length" class="panel table-panel">
         <h2>Maiores clientes</h2>
         <div class="table-scroll">
           <table>
@@ -179,7 +175,7 @@ function exportar() {
         </div>
       </div>
 
-      <div v-if="d.insights?.length" class="panel insights"> <!-- frases geradas pelo Python -->
+      <div v-if="d.insights?.length" class="panel insights">
         <h2>O que os dados mostram</h2>
         <ul><li v-for="i in d.insights" :key="i">{{ i }}</li></ul>
       </div>

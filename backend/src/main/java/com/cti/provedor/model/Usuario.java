@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Table(name = "usuario")
 public class Usuario {
 
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)  // o banco gera 1, 2, 3...
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, length = 120)

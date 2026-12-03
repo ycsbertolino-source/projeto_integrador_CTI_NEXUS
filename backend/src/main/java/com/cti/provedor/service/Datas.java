@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-/** O banco guarda UTC; a API devolve Instant (ISO-8601 com "Z"). */
 public final class Datas {
 
     private Datas() {}

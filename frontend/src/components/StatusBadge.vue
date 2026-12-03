@@ -1,16 +1,15 @@
 <script setup>
-// StatusBadge.vue — etiqueta colorida com o status do lote (PROCESSADO, PROCESSANDO, ERRO...).
-import { computed } from 'vue' // computed: recalcula a cor quando o status muda
-const props = defineProps({ status: String }) // recebe o texto do status
-const tom = computed(() => ({ // escolhe a cor pelo status
-  APROVADO: 'ok', PROCESSADO: 'ok', // verde: aprovado ou processado
-  PENDENTE: 'aviso', AGUARDANDO_ETL: 'aviso', PROCESSANDO: 'aviso', // laranja: pendente, aguardando ou processando
-  BLOQUEADO: 'erro', REJEITADO: 'erro', ERRO: 'erro', // vermelho: bloqueado, rejeitado ou erro no Python
-}[props.status] || 'neutro')) // cor padrão: cinza
+import { computed } from 'vue'
+const props = defineProps({ status: String })
+const tom = computed(() => ({
+  APROVADO: 'ok', PROCESSADO: 'ok',
+  PENDENTE: 'aviso', AGUARDANDO_ETL: 'aviso', PROCESSANDO: 'aviso',
+  BLOQUEADO: 'erro', REJEITADO: 'erro', ERRO: 'erro',
+}[props.status] || 'neutro'))
 </script>
 
 <template>
-  <span class="badge" :class="tom">{{ status }}</span> <!-- etiqueta colorida com o texto do status -->
+  <span class="badge" :class="tom">{{ status }}</span>
 </template>
 
 <style scoped>

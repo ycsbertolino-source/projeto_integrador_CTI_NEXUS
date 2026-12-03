@@ -39,8 +39,7 @@ async function mudarStatus(user, novoStatus) {
     : { type: 'error', text: result.message }
 }
 
-// ---- Editar nome, e-mail e função ----
-const editando = ref(null) // { id, name, email, role, isSelf } enquanto o formulário está aberto
+const editando = ref(null)
 const salvandoEdicao = ref(false)
 
 function abrirEdicao(user) {
@@ -64,10 +63,9 @@ async function salvarEdicao() {
     : { type: 'error', text: result.message }
 }
 
-// Para quem esqueceu a senha: o admin define uma nova e passa para a pessoa
 async function redefinirSenha(user) {
   const novaSenha = window.prompt(`Nova senha para ${user.name} (8 a 72 caracteres, com letras e números):`)
-  if (novaSenha === null) return // cancelou
+  if (novaSenha === null) return
   if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(novaSenha)) {
     message.value = { type: 'error', text: 'A senha deve ter de 8 a 72 caracteres, com letras e números.' }
     return

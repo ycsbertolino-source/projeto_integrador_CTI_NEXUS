@@ -26,7 +26,6 @@ import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-/** Qualquer erro volta no mesmo formato: {"erro": "mensagem", "campos": {...}}. */
 @RestControllerAdvice
 public class ErroHandler {
 
@@ -39,26 +38,22 @@ public class ErroHandler {
         return ResponseEntity.status(status).body(new ErroResposta(mensagem, campos));
     }
 
-    @ExceptionHandler(ApiException.class)  // os erros que nós mesmos lançamos
+    @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErroResposta> api(ApiException e) {
         return resposta(e.getStatus(), e.getMessage(), null);
     }
 
-    /**
-     * Formato da aula: {"mensagem": "Dados inválidos", "campo": "faturamentoAnual", "erro": "O faturamento..."}
-     * + "campos" com TODOS os erros (o front usa para mostrar tudo de uma vez).
-     */
     private static ResponseEntity<Map<String, Object>> dadosInvalidos(Map<String, String> campos) {
         Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("mensagem", "Dados inválidos");                       // mensagem geral
-        var primeiro = campos.entrySet().stream().findFirst();          // o primeiro erro encontrado
-        corpo.put("campo", primeiro.map(Map.Entry::getKey).orElse(null));      // campo que falhou
-        corpo.put("erro", primeiro.map(Map.Entry::getValue).orElse("Dados inválidos")); // texto definido no DTO
-        corpo.put("campos", campos);                                    // todos os erros
-        return ResponseEntity.badRequest().body(corpo);                 // devolve HTTP 400
+        corpo.put("mensagem", "Dados inválidos");
+        var primeiro = campos.entrySet().stream().findFirst();
+        corpo.put("campo", primeiro.map(Map.Entry::getKey).orElse(null));
+        corpo.put("erro", primeiro.map(Map.Entry::getValue).orElse("Dados inválidos"));
+        corpo.put("campos", campos);
+        return ResponseEntity.badRequest().body(corpo);
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)  // captura erro de validação do DTO (@Valid em um objeto)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> tratarErroDto(MethodArgumentNotValidException e) {
         Map<String, String> campos = new LinkedHashMap<>();
         e.getBindingResult().getFieldErrors()
@@ -66,12 +61,6 @@ public class ErroHandler {
         return dadosInvalidos(campos);
     }
 
-    /**
-     * Com List<@Valid ClienteDTO> (rota /api/clientes/validar) o Spring Boot 3 lança
-     * HandlerMethodValidationException, e não MethodArgumentNotValidException.
-     * O campo vem com a posição na lista: "[0].nomeCliente".
-     */
-    /** O validador não garante ordem; usamos a ordem dos campos do ClienteDTO (codigoCliente, nomeCliente...). */
     private static final List<String> CAMPOS_DTO = Arrays.stream(ClienteDTO.class.getRecordComponents())
             .map(RecordComponent::getName).toList();
 
@@ -85,11 +74,11 @@ public class ErroHandler {
         Map<String, String> campos = new LinkedHashMap<>();
         for (ParameterValidationResult r : e.getParameterValidationResults()) {
             String prefixo = r.getContainerIndex() != null ? "[" + r.getContainerIndex() + "]." : "";
-            if (r instanceof ParameterErrors erros) {   // erros dentro de um ClienteDTO
+            if (r instanceof ParameterErrors erros) {
                 erros.getFieldErrors().stream()
-                        .sorted(Comparator.comparingInt(fe -> ordemNoDto(fe.getField()))) // mesma ordem do DTO
+                        .sorted(Comparator.comparingInt(fe -> ordemNoDto(fe.getField())))
                         .forEach(fe -> campos.putIfAbsent(prefixo + fe.getField(), fe.getDefaultMessage()));
-            } else {                                     // erro no próprio parâmetro
+            } else {
                 r.getResolvableErrors().forEach(m -> campos.putIfAbsent(
                         prefixo + r.getMethodParameter().getParameterName(), m.getDefaultMessage()));
             }
@@ -97,22 +86,21 @@ public class ErroHandler {
         return dadosInvalidos(campos);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class) // captura erro lançado pelo Service (ex.: código repetido)
+    @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> tratarRegraNegocio(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of( // devolve HTTP 400
-                "mensagem", "Regra de validação não atendida", // mensagem geral
-                "erro", e.getMessage() // mensagem específica, exemplo: código repetido
-        )); // fim do body
+        return ResponseEntity.badRequest().body(Map.of(
+                "mensagem", "Regra de validação não atendida",
+                "erro", e.getMessage()
+        ));
     }
 
     @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<ErroResposta> parametro(Exception e) {  // parâmetro ausente ou com valor errado
+    public ResponseEntity<ErroResposta> parametro(Exception e) {
         return resposta(HttpStatus.BAD_REQUEST, "Parâmetro ausente ou inválido.", null);
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)  // JSON ilegível ou valor do tipo errado
+    @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<?> jsonIlegivel(HttpMessageNotReadableException e) {
-        // Ex.: "dataContratacao": "30/02/2025" ou "faturamentoAnual": "abc" -> diz qual campo falhou
         if (e.getCause() instanceof MismatchedInputException m && !m.getPath().isEmpty()) {
             StringBuilder campo = new StringBuilder();
             for (JsonMappingException.Reference ref : m.getPath()) {
@@ -129,17 +117,17 @@ public class ErroHandler {
         return resposta(HttpStatus.BAD_REQUEST, "O corpo da requisição não é um JSON válido.", null);
     }
 
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)  // método errado
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErroResposta> metodo(HttpRequestMethodNotSupportedException e) {
         return resposta(HttpStatus.METHOD_NOT_ALLOWED, "Método " + e.getMethod() + " não é aceito nesta rota.", null);
     }
 
-    @ExceptionHandler(NoResourceFoundException.class)  // rota inexistente
+    @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErroResposta> rotaInexistente(NoResourceFoundException e) {
         return resposta(HttpStatus.NOT_FOUND, "Rota não encontrada.", null);
     }
 
-    @ExceptionHandler(Exception.class)  // qualquer outro: 500 sem expor detalhes
+    @ExceptionHandler(Exception.class)
     public ResponseEntity<ErroResposta> inesperado(Exception e) {
         log.error("Erro inesperado", e);
         return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente em instantes.", null);

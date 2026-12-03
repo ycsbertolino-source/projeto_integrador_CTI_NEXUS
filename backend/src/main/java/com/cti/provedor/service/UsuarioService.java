@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-/** Descobre quem está logado, lista usuários e muda o status. */
 @Service
 public class UsuarioService {
 
@@ -26,7 +25,6 @@ public class UsuarioService {
         this.encoder = encoder;
     }
 
-    /** O próprio usuário troca a senha: precisa acertar a senha atual. */
     public void trocarSenha(Usuario usuario, String senhaAtual, String novaSenha) {
         if (!encoder.matches(senhaAtual, usuario.getSenhaHash()))
             throw new ApiException(HttpStatus.BAD_REQUEST, "A senha atual está incorreta.");
@@ -35,7 +33,6 @@ public class UsuarioService {
         salvarSenha(usuario, novaSenha);
     }
 
-    /** O admin define uma senha nova para outro usuário (ex.: quem esqueceu a senha). */
     public UsuarioDto redefinirSenha(Long id, String novaSenha, Usuario quemAltera) {
         Usuario alvo = repo.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
@@ -46,13 +43,13 @@ public class UsuarioService {
     }
 
     private void salvarSenha(Usuario u, String novaSenha) {
-        if (novaSenha.getBytes(StandardCharsets.UTF_8).length > 72)  // limite do BCrypt
+        if (novaSenha.getBytes(StandardCharsets.UTF_8).length > 72)
             throw new ApiException(HttpStatus.BAD_REQUEST, "A senha é longa demais (máximo de 72 bytes).");
-        u.setSenhaHash(encoder.encode(novaSenha));  // CRIPTOGRAFADA, nunca pura
+        u.setSenhaHash(encoder.encode(novaSenha));
         repo.save(u);
     }
 
-    public Usuario atual(Authentication authentication) {  // o e-mail do token vira busca no banco
+    public Usuario atual(Authentication authentication) {
         if (authentication == null)
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Faça login novamente.");
         return repo.findByEmailIgnoreCase(authentication.getName())
@@ -62,10 +59,9 @@ public class UsuarioService {
     public List<UsuarioDto> listar(StatusUsuario status) {
         List<Usuario> lista = status == null ? repo.findAllByOrderByCriadoEmDesc()
                 : repo.findByStatusOrderByCriadoEmDesc(status);
-        return lista.stream().map(UsuarioDto::de).toList();  // sem senha
+        return lista.stream().map(UsuarioDto::de).toList();
     }
 
-    /** O admin corrige nome, e-mail ou função. Na própria conta, só o nome (para não se trancar fora). */
     public UsuarioDto editar(Long id, String nome, String email, PerfilUsuario perfil, Usuario quemAltera) {
         Usuario alvo = repo.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));

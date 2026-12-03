@@ -1,12 +1,11 @@
 <script setup>
-// KpiCard.vue — cartãozinho com um número grande (ex.: "Média: R$ 2.261.250").
-defineProps({ titulo: String, valor: String, destaque: Boolean }) // defineProps: o que a tela pai nos entrega
+defineProps({ titulo: String, valor: String, destaque: Boolean })
 </script>
 
 <template>
-  <div class="kpi" :class="{ destaque }"> <!-- borda de cima colorida -->
-    <p class="kpi-titulo">{{ titulo }}</p> <!-- rótulo -->
-    <p class="kpi-valor">{{ valor }}</p> <!-- número -->
+  <div class="kpi" :class="{ destaque }">
+    <p class="kpi-titulo">{{ titulo }}</p>
+    <p class="kpi-valor">{{ valor }}</p>
   </div>
 </template>
 

@@ -20,7 +20,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-/** Rotas públicas, rotas de ADMIN, o resto com token. Também liga o CORS e o BCrypt. */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -28,13 +27,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filtros(HttpSecurity http, JwtService jwtService,
                                        UsuarioDetailsService detailsService) throws Exception {
-        http.csrf(csrf -> csrf.disable())  // API stateless com JWT, sem cookies
+        http.csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/health").permitAll()
-                        // rota da aula: só valida e devolve JSON (não grava nada), testável no Thunder Client sem token
                         .requestMatchers(HttpMethod.POST, "/api/clientes/validar").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -55,7 +53,7 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         List<String> origens = props.cors() == null || props.cors().origins() == null
                 ? List.of() : props.cors().origins().stream()
-                        .map(o -> o.trim().replaceAll("/+$", "")) // aceita o endereço da Vercel mesmo com "/" no fim
+                        .map(o -> o.trim().replaceAll("/+$", ""))
                         .toList();
         cfg.setAllowedOrigins(origens);
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -66,7 +64,6 @@ public class SecurityConfig {
         return fonte;
     }
 
-    /** Mesmo formato do ErroHandler: {"erro": "mensagem", "campos": null}. */
     private static void escreverErro(HttpServletResponse res, int status, String mensagem) throws IOException {
         res.setStatus(status);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);

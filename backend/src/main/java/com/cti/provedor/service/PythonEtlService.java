@@ -23,7 +23,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Faz POST /etl com as linhas válidas. O Java não grava nada do upload. */
 @Component
 public class PythonEtlService {
 
@@ -38,7 +37,7 @@ public class PythonEtlService {
         this.url = props.etl().url();
         this.chave = props.etl().key() == null ? "" : props.etl().key().trim();
         this.http = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)  // o uvicorn não aceita o upgrade para HTTP/2 e perde o corpo
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(10)).build();
         this.json = json;
     }
@@ -71,9 +70,8 @@ public class PythonEtlService {
         HttpResponse<String> resp;
         try {
             resp = http.send(req.build(), HttpResponse.BodyHandlers.ofString(UTF_8));
-        } catch (IOException e) {  // Python desligado
+        } catch (IOException e) {
             log.warn("Falha ao chamar o Python em {}: {}", url, e.getMessage());
-            // Mostra o endereço tentado (o ETL_URL) para facilitar achar erro de configuração no deploy
             throw new ApiException(SERVICE_UNAVAILABLE, "Não foi possível falar com o serviço Python em " + url
                     + " (" + e.getClass().getSimpleName() + "). Confira o ETL_URL e se o Python está ligado.");
         } catch (InterruptedException e) {

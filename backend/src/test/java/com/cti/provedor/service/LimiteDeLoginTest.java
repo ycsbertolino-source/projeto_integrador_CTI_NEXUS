@@ -9,10 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
-/** 5 senhas erradas bloqueiam o e-mail por 15 minutos; depois disso libera de novo. */
 class LimiteDeLoginTest {
-
-    /** Relógio que o teste consegue adiantar. */
     static class RelogioFalso extends Clock {
         Instant agora = Instant.parse("2026-01-01T10:00:00Z");
         @Override public ZoneOffset getZone() { return ZoneOffset.UTC; }

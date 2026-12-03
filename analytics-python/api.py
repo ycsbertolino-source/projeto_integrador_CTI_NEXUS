@@ -25,9 +25,6 @@ class Pedido(BaseModel):
     linhas: list[dict[str, Any]]
 
 
-# Uma única conexão (pool) com o banco para o serviço inteiro.
-# Antes, cada pedido criava um pool novo e nunca fechava: a memória crescia até o
-# Render (plano grátis, 512 MB) derrubar o processo, e o Java recebia HTTP 502.
 _engine_compartilhado = None
 
 
@@ -37,7 +34,7 @@ def _engine():
         return _engine_compartilhado
     try:
         engine = criar_engine()
-        criar_tabelas(engine)  # cria as tabelas só na primeira vez
+        criar_tabelas(engine)
         _engine_compartilhado = engine
         return engine
     except SQLAlchemyError as error:
@@ -85,8 +82,6 @@ def testar(
     }
 
 
-# /lotes e /dashboard também exigem a chave: com o endereço público na internet,
-# sem ela qualquer pessoa leria os dados. O Java não usa estas rotas (ele lê o banco direto).
 @app.get("/lotes")
 def lotes(x_etl_key: str | None = Header(default=None, alias="X-ETL-Key")):
     _validar_chave(x_etl_key)

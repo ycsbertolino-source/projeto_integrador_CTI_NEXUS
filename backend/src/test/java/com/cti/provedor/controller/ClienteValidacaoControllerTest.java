@@ -11,7 +11,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Os testes dos slides 26 e 27 (Thunder Client), rodando sozinhos com "mvnw test". */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:teste;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
@@ -27,7 +26,7 @@ class ClienteValidacaoControllerTest {
 
     private static final String URL = "/api/clientes/validar";
 
-    @Test // Teste 1: JSON válido -> 200 com os dados padronizados
+    @Test
     void jsonValidoDevolveListaPreparada() throws Exception {
         String json = """
                 [{
@@ -49,7 +48,7 @@ class ClienteValidacaoControllerTest {
                 .andExpect(jsonPath("$[0].uf").value("SP"));
     }
 
-    @Test // Teste 2: JSON inválido -> 400 {"mensagem": "Dados inválidos", "campo", "erro"}
+    @Test
     void jsonInvalidoDevolveErroClaro() throws Exception {
         String json = """
                 [{
@@ -67,7 +66,7 @@ class ClienteValidacaoControllerTest {
         mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Dados inválidos"))
-                .andExpect(jsonPath("$.campo").value("[0].nomeCliente")) // resposta esperada do slide 27
+                .andExpect(jsonPath("$.campo").value("[0].nomeCliente"))
                 .andExpect(jsonPath("$.erro").value("O nome do cliente é obrigatório"))
                 .andExpect(jsonPath("$.campos['[0].nomeCliente']").value("O nome do cliente é obrigatório"))
                 .andExpect(jsonPath("$.campos['[0].nivelCliente']").value("O nível deve ser A, B ou C"))
@@ -76,7 +75,7 @@ class ClienteValidacaoControllerTest {
                 .andExpect(jsonPath("$.campos['[0].uf']").value("A UF deve possuir duas letras"));
     }
 
-    @Test // Service: código repetido no lote -> 400 "Regra de validação não atendida"
+    @Test
     void codigoRepetidoDevolveRegraDeNegocio() throws Exception {
         String linha = """
                 {"codigoCliente": "CTI001", "nomeCliente": "X", "consultor": "Ana", "segmento": "Comercio",
@@ -88,7 +87,7 @@ class ClienteValidacaoControllerTest {
                 .andExpect(jsonPath("$.erro").value("Código repetido na planilha: CTI001"));
     }
 
-    @Test // Service: segmento fora da lista -> 400 (mesma regra do upload completo)
+    @Test
     void segmentoDesconhecidoDevolveRegraDeNegocio() throws Exception {
         String json = """
                 [{"codigoCliente": "CTI004", "nomeCliente": "X", "consultor": "Ana", "segmento": "Agro",
@@ -99,7 +98,7 @@ class ClienteValidacaoControllerTest {
                 .andExpect(jsonPath("$.erro").value("Segmento não reconhecido em CTI004: Agro"));
     }
 
-    @Test // Data impossível -> 400 apontando o campo
+    @Test
     void dataInvalidaApontaOCampo() throws Exception {
         String json = """
                 [{"codigoCliente": "CTI003", "nomeCliente": "X", "consultor": "Ana", "segmento": "Comercio",

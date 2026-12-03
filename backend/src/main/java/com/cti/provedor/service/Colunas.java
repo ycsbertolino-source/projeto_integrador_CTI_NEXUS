@@ -5,10 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Os nomes das 10 colunas, para não escrever "codigo_cliente" espalhado pelo código. */
 public final class Colunas {
 
-    private Colunas() {}  // só usamos as constantes
+    private Colunas() {}
 
     public static final String CODIGO = "codigo_cliente";
     public static final String NOME = "nome_cliente";
@@ -24,14 +23,13 @@ public final class Colunas {
     public static final List<String> TODAS =
             List.of(CODIGO, NOME, CONSULTOR, SEGMENTO, NIVEL, FATURAMENTO, SERVICOS, DATA, CIDADE, UF);
 
-    public static final List<String> OBRIGATORIAS =  // cidade e uf ficam de fora
+    public static final List<String> OBRIGATORIAS =
             List.of(CODIGO, NOME, CONSULTOR, SEGMENTO, NIVEL, FATURAMENTO, SERVICOS, DATA);
 
     public static final Map<String, Integer> TAMANHO_MAXIMO = Map.of(
             CODIGO, 60, NOME, 255, CONSULTOR, 120, SEGMENTO, 80, NIVEL, 20,
             SERVICOS, 400, CIDADE, 120, UF, 10);
 
-    /** "Código do Cliente " -> "codigo_do_cliente" */
     public static String normalizarCabecalho(String texto) {
         if (texto == null) return "";
         String semAcento = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");

@@ -67,7 +67,6 @@ def calcular(resultado: pd.DataFrame, linhas_recebidas: int) -> dict[str, Any]:
     correlacao = None
     contagem_servicos = servicos.groupby("codigo_cliente").size().reindex(resultado["codigo_cliente"])
     if len(resultado) > 1 and contagem_servicos.nunique() > 1 and faturamento.nunique() > 1:
-        # Correlação de Pearson com o numpy (o scipy só era usado aqui e pesava muito na memória)
         correlacao = float(np.corrcoef(contagem_servicos.to_numpy(dtype=float), faturamento.to_numpy(dtype=float))[0, 1])
 
     contagens_servicos = servicos["servicos_contratados"].value_counts()
