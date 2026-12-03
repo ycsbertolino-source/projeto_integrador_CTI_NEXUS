@@ -99,7 +99,8 @@ class AnalyticsTests(unittest.TestCase):
             }],
         })
 
-        with patch("api._engine", return_value=self.engine):
+        # Sem chave: o teste não pode depender da ETL_API_KEY do .env local
+        with patch("api._engine", return_value=self.engine), patch.dict("os.environ", {"ETL_API_KEY": ""}):
             resposta = etl(pedido, None)
             lotes_salvos = lotes()
             painel = dashboard(resposta["loteId"])
