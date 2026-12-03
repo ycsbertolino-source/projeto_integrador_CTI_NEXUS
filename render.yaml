@@ -1,0 +1,56 @@
+# Blueprint do Render: cria a API Python e o backend Java de uma vez.
+# No Render: New > Blueprint > escolha este repositório. Os valores com "sync: false"
+# são pedidos na tela (senhas e endereços não ficam no git).
+services:
+  - type: web
+    name: cti-python
+    runtime: python
+    plan: free
+    rootDir: analytics-python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /saude
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: neondb
+      - key: DB_USER
+        value: neondb_owner
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: ETL_API_KEY
+        sync: false
+
+  - type: web
+    name: cti-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_URL
+        sync: false # jdbc:postgresql://HOST-DO-NEON/neondb?sslmode=require
+      - key: DB_USER
+        value: neondb_owner
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ETL_URL
+        sync: false # https://cti-python-XXXX.onrender.com/etl
+      - key: ETL_KEY
+        sync: false # mesmo valor do ETL_API_KEY do Python
+      - key: ADMIN_EMAIL
+        value: admin@cti.local
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false # https://SEU-SITE.vercel.app,http://localhost:5173
