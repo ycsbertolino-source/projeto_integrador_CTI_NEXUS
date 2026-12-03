@@ -37,7 +37,9 @@ public class PythonEtlService {
     public PythonEtlService(AppProperties props, ObjectMapper json) {
         this.url = props.etl().url();
         this.chave = props.etl().key() == null ? "" : props.etl().key().trim();
-        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        this.http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)  // o uvicorn não aceita o upgrade para HTTP/2 e perde o corpo
+                .connectTimeout(Duration.ofSeconds(10)).build();
         this.json = json;
     }
 

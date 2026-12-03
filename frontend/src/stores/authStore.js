@@ -60,6 +60,7 @@ export const useAuthStore = defineStore('auth', {
       this.verificado = true
 
       const uploadStore = useUploadStore()
+      uploadStore.limpar() // a próxima pessoa neste navegador não vê a planilha aberta
       uploadStore.historico = []
       uploadStore.syncUserHistory()
     },
@@ -145,6 +146,23 @@ export const useAuthStore = defineStore('auth', {
         return { ok: true, message: data.mensagem }
       } catch (error) {
         return { ok: false, message: mensagemDeErro(error, 'Não foi possível alterar a senha.') }
+      }
+    },
+
+    // PUT /api/admin/usuarios/{id} -> admin corrige nome, e-mail e função
+    async editarUsuario(userId, { name, email, role }) {
+      try {
+        const { data } = await api.put(`/api/admin/usuarios/${userId}`, {
+          nome: String(name || '').trim(),
+          email: String(email || '').trim().toLowerCase(),
+          perfil: role === 'admin' ? 'ADMIN' : 'USER',
+        })
+        const atualizado = paraTela(data)
+        this.users = this.users.map((user) => (user.id === atualizado.id ? atualizado : user))
+        if (this.user?.id === atualizado.id) this.user = { ...this.user, name: atualizado.name }
+        return { ok: true, user: atualizado }
+      } catch (error) {
+        return { ok: false, message: mensagemDeErro(error, 'Não foi possível salvar as alterações.') }
       }
     },
 

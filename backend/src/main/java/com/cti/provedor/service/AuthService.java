@@ -22,11 +22,13 @@ public class AuthService {
     private final UsuarioRepository repo;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final LimiteDeLogin limite;  // trava o e-mail depois de 5 senhas erradas
 
-    public AuthService(UsuarioRepository repo, PasswordEncoder encoder, JwtService jwt) {
+    public AuthService(UsuarioRepository repo, PasswordEncoder encoder, JwtService jwt, LimiteDeLogin limite) {
         this.repo = repo;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.limite = limite;
     }
 
     /** Criptografa a senha com BCrypt e cria o usuário como USER e PENDENTE. */
@@ -52,10 +54,14 @@ public class AuthService {
 
     /** Confere a senha, depois o status, e só então devolve o token JWT. */
     public LoginResponse entrar(LoginRequest req) {
+        limite.verificar(req.email());  // 429 se errou a senha muitas vezes
         Usuario u = repo.findByEmailIgnoreCase(req.email().trim()).orElse(null);
         // A senha é conferida antes do status, para não revelar quais e-mails existem.
-        if (u == null || !encoder.matches(req.senha(), u.getSenhaHash()))
+        if (u == null || !encoder.matches(req.senha(), u.getSenhaHash())) {
+            limite.registrarFalha(req.email());
             throw new ApiException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.");
+        }
+        limite.limpar(req.email());
         if (u.getStatus() == StatusUsuario.PENDENTE)
             throw new ApiException(HttpStatus.FORBIDDEN, "Seu cadastro ainda aguarda a liberação do administrador.");
         if (u.getStatus() == StatusUsuario.BLOQUEADO)

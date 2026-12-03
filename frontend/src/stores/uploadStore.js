@@ -8,6 +8,22 @@ import { useAuthStore } from '@/stores/authStore'
 import api, { dashboardService, mensagemDeErro } from '@/services/api'
 
 const HISTORY_KEY_PREFIX = 'cti_upload_history_'
+const TAMANHO_MAXIMO_MB = 10 // Mesmo limite informado na tela de Upload
+
+// Variações aceitas -> nome oficial (mesma lista do Padronizacao.java e do limpeza.py)
+const SEGMENTOS = {
+  ind: 'Indústria', industria: 'Indústria',
+  com: 'Comércio', comercio: 'Comércio',
+  serv: 'Serviços', servico: 'Serviços', servicos: 'Serviços',
+  saude: 'Saúde',
+  educacao: 'Educação',
+  tec: 'Tecnologia', ti: 'Tecnologia', tecnologia: 'Tecnologia',
+}
+
+// "INDÚSTRIA" -> "industria", "IND." -> "ind"
+function simplificar(texto) {
+  return String(texto).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
 
 export const useUploadStore = defineStore('upload', {
 
@@ -350,6 +366,11 @@ export const useUploadStore = defineStore('upload', {
         return
       }
 
+      if (file.size > TAMANHO_MAXIMO_MB * 1024 * 1024) {
+        this.erro = `O arquivo passa do limite de ${TAMANHO_MAXIMO_MB} MB.`
+        return
+      }
+
       try {
         XLSX ??= await import('xlsx') // Baixa a biblioteca de planilhas na primeira vez que for usada
         const buffer = await file.arrayBuffer() // Converte o arquivo carregado em um buffer binário ArrayBuffer
@@ -426,16 +447,12 @@ export const useUploadStore = defineStore('upload', {
         if (!novaLinha.segmento || String(novaLinha.segmento).trim() === '') {
           erros.push('segmento está em branco.') // Valida se o segmento foi preenchido
         } else {
-          const segmento = String(novaLinha.segmento).trim().toUpperCase() // Padroniza para maiúsculas
-          const mapaSegmentos = {
-            'IND.': 'Indústria', 'INDUSTRIA': 'Indústria', 'INDÚSTRIA': 'Indústria',
-            'COMERCIO': 'Comércio', 'COMÉRCIO': 'Comércio',
-            'SERVICO': 'Serviços', 'SERVIÇO': 'Serviços', 'SERVICOS': 'Serviços', 'SERVIÇOS': 'Serviços',
-            'SAUDE': 'Saúde', 'SAÚDE': 'Saúde',
-            'EDUCACAO': 'Educação', 'EDUCAÇÃO': 'Educação',
-            'TECNOLOGIA': 'Tecnologia'
+          const chave = simplificar(novaLinha.segmento)
+          if (Object.hasOwn(SEGMENTOS, chave)) {
+            novaLinha.segmento = SEGMENTOS[chave] // Usa o nome oficial
+          } else {
+            erros.push(`segmento não reconhecido: ${novaLinha.segmento}. Use Indústria, Comércio, Serviços, Saúde, Educação ou Tecnologia.`)
           }
-          novaLinha.segmento = mapaSegmentos[segmento] || novaLinha.segmento // Mapeia para o nome oficial ou mantém o original
         }
 
         // 6. NÍVEL DO CLIENTE
@@ -487,14 +504,14 @@ export const useUploadStore = defineStore('upload', {
           const valorData = novaLinha.data_contratacao
           if (typeof valorData === 'number') {
             const data = XLSX.SSF.parse_date_code(valorData) // Converte o número serial interno do Excel em objeto de data estruturado
-            if (data) {
+            if (data && data.y >= 1990) {
               const dia = String(data.d).padStart(2, '0') // Garante 2 dígitos para o dia
               const mes = String(data.m).padStart(2, '0') // Garante 2 dígitos para o mês
               novaLinha.data_contratacao = `${dia}/${mes}/${data.y}` // Formata para o padrão DD/MM/AAAA
               // also preserve a Date object for aggregations
               novaLinha.data_contratacao_date = new Date(data.y, data.m - 1, data.d)
             } else {
-              erros.push('data_contratacao inválida.') // Erro caso a conversão serial falhe
+              erros.push('data_contratacao inválida. Use uma data a partir de 1990.') // Conversão falhou ou data antiga
               novaLinha.data_contratacao_date = null
             }
           } else {

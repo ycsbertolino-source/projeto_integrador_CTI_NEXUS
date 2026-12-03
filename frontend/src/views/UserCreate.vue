@@ -51,8 +51,8 @@ async function salvarUsuario() {
 <template>
   <section class="page-container">
     <PageHeader
-      eyebrow="Administracao"
-      title="Novo usuario"
+      eyebrow="Administração"
+      title="Novo usuário"
       subtitle="Crie uma conta para a equipe. Novos usuários entram com o perfil Usuário."
     />
 
@@ -91,7 +91,7 @@ async function salvarUsuario() {
 
       <div class="actions">
         <button type="button" class="secondary-button" @click="router.push({ name: 'users' })">Cancelar</button>
-        <button type="submit" class="primary-button" :disabled="salvando">{{ salvando ? 'Salvando...' : 'Salvar usuario' }}</button>
+        <button type="submit" class="primary-button" :disabled="salvando">{{ salvando ? 'Salvando...' : 'Salvar usuário' }}</button>
       </div>
     </PanelCard>
   </section>

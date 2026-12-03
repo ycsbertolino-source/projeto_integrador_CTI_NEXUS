@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -41,33 +41,6 @@ async function trocarSenha() {
   if (result.ok) senha.value = { atual: '', nova: '', confirmar: '' }
 }
 
-// ---- Preferências de notificação: ficam salvas neste navegador, por usuário ----
-const PADRAO = { processamento: true, resumoSemanal: true, seguranca: true }
-const chavePrefs = computed(() => `cti_prefs_${authStore.user?.id ?? 'guest'}`)
-const prefs = ref({ ...PADRAO })
-const prefsSalvas = ref(false)
-
-function carregarPrefs() {
-  try {
-    const salvo = JSON.parse(localStorage.getItem(chavePrefs.value) || 'null')
-    prefs.value = { ...PADRAO, ...(salvo || {}) }
-  } catch (error) {
-    prefs.value = { ...PADRAO }
-  }
-}
-carregarPrefs()
-watch(chavePrefs, carregarPrefs)
-
-let aviso = null
-watch(prefs, (valor) => {
-  try {
-    localStorage.setItem(chavePrefs.value, JSON.stringify(valor))
-    prefsSalvas.value = true
-    clearTimeout(aviso)
-    aviso = setTimeout(() => { prefsSalvas.value = false }, 1500)
-  } catch (error) { /* navegador sem armazenamento: só não salva */ }
-}, { deep: true })
-
 const logoutAll = () => {
   authStore.logout()
   router.push({ name: 'login' })
@@ -78,9 +51,9 @@ const logoutAll = () => {
   <section class="settings-page">
     <header class="page-header">
       <div>
-        <p class="eyebrow">Preferencias</p>
-        <h1>Configuracoes</h1>
-        <p class="subtitle">Personalize seu perfil e a forma como recebe atualizacoes.</p>
+        <p class="eyebrow">Preferências</p>
+        <h1>Configurações</h1>
+        <p class="subtitle">Confira seus dados e cuide da segurança da sua conta.</p>
       </div>
     </header>
 
@@ -100,20 +73,9 @@ const logoutAll = () => {
         </label>
 
         <label>
-          Funcao
+          Função
           <input :value="profile.role === 'admin' ? 'Administrador' : 'Usuário'" type="text" disabled />
         </label>
-      </div>
-
-      <div class="settings-panel">
-        <h2>Notificacoes</h2>
-        <p class="panel-text">
-          Escolha quais atualizacoes deseja receber. Fica salvo neste navegador.
-          <span v-if="prefsSalvas" class="saved-tag">Salvo</span>
-        </p>
-        <label class="toggle-row"><span><strong>Processamento concluido</strong><small>Receber aviso quando uma planilha terminar.</small></span><input v-model="prefs.processamento" type="checkbox" /></label>
-        <label class="toggle-row"><span><strong>Resumo semanal</strong><small>Receber um resumo dos principais indicadores.</small></span><input v-model="prefs.resumoSemanal" type="checkbox" /></label>
-        <label class="toggle-row"><span><strong>Alertas de seguranca</strong><small>Notificacoes sobre acessos e alteracoes.</small></span><input v-model="prefs.seguranca" type="checkbox" /></label>
       </div>
 
       <form class="settings-panel" @submit.prevent="trocarSenha">
@@ -140,9 +102,9 @@ const logoutAll = () => {
       </form>
 
       <div class="settings-panel">
-        <h2>Seguranca da conta</h2>
+        <h2>Segurança da conta</h2>
         <p class="panel-text">Mantenha seus dados de acesso protegidos.</p>
-        <button class="danger-button" type="button" @click="logoutAll">Sair desta sessao</button>
+        <button class="danger-button" type="button" @click="logoutAll">Sair desta sessão</button>
       </div>
     </div>
   </section>

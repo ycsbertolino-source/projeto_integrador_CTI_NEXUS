@@ -1,0 +1,11 @@
+﻿codigo_cliente,nome_cliente,consultor,segmento,nivel_cliente,faturamento_anual,servicos_contratados,data_contratacao,cidade,uf
+CTI001,Alpha Pharma,João Silva,Indústria,A,"R$ 180.000,00","Consultoria, CRM, Suporte",10/01/2024,São Paulo,SP
+CTI002,Beta Logística,Marina Costa,Comércio,B,120500.50,CRM,15/02/2024,Rio de Janeiro,RJ
+CTI003,Gamma Energia,Carlos Mendes,Serviços,A,240000,"Consultoria; Operação",2024-05-21,Belo Horizonte,MG
+CTI004,Delta Tech,Patricia Nunes,Tecnologia,C,"90.000,00",Suporte,5/8/2024,Curitiba,PR
+cti005,Omega Saúde,RENATA LIMA,SAUDE,b,"170.250,00","Consultoria, CRM",20/11/2024,Porto Alegre,rs
+CTI006,Zeta Educação,Lucas Rocha,EDUCACAO,A,200000,"SaaS, Operação",18/01/2025,Fortaleza,CE
+CTI007,Theta Retail,ana da silva,COMERCIO,A,"R$ 260.400,00","Consultoria, CRM, Suporte, SaaS",28/03/2025,,
+CTI008,Sigma Industrial,João Silva,IND.,C,75000,Suporte,12/06/2025,Recife,PE
+CTI009,  Kappa Serviços  ,Marina Costa,SERVICO,B,98000,"SaaS, CRM",03/09/2025,Manaus,AM
+CTI010,Lambda Hospital,João Silva,Saúde,A,310000,"Consultoria, Operação, CRM",29/02/2024,Goiânia,GO

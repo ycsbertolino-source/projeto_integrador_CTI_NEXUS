@@ -2,11 +2,13 @@ package com.cti.provedor.service;
 
 import com.cti.provedor.config.ApiException;
 import com.cti.provedor.dto.UsuarioDto;
+import com.cti.provedor.model.PerfilUsuario;
 import com.cti.provedor.model.StatusUsuario;
 import com.cti.provedor.model.Usuario;
 import com.cti.provedor.repository.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -61,6 +63,26 @@ public class UsuarioService {
         List<Usuario> lista = status == null ? repo.findAllByOrderByCriadoEmDesc()
                 : repo.findByStatusOrderByCriadoEmDesc(status);
         return lista.stream().map(UsuarioDto::de).toList();  // sem senha
+    }
+
+    /** O admin corrige nome, e-mail ou função. Na própria conta, só o nome (para não se trancar fora). */
+    public UsuarioDto editar(Long id, String nome, String email, PerfilUsuario perfil, Usuario quemAltera) {
+        Usuario alvo = repo.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
+        String novoEmail = email.trim().toLowerCase(Locale.ROOT);
+        if (alvo.getId().equals(quemAltera.getId())
+                && (perfil != alvo.getPerfil() || !novoEmail.equalsIgnoreCase(alvo.getEmail())))
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Na sua própria conta você só pode mudar o nome. Peça a outro administrador.");
+        repo.findByEmailIgnoreCase(novoEmail)
+                .filter(outro -> !outro.getId().equals(alvo.getId()))
+                .ifPresent(outro -> {
+                    throw new ApiException(HttpStatus.CONFLICT, "Já existe um cadastro com este e-mail.");
+                });
+        alvo.setNome(nome.trim());
+        alvo.setEmail(novoEmail);
+        alvo.setPerfil(perfil);
+        return UsuarioDto.de(repo.save(alvo));
     }
 
     public UsuarioDto alterarStatus(Long id, StatusUsuario novoStatus, Usuario quemAltera) {

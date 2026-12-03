@@ -5,6 +5,8 @@ import router from './router/index.js' // Importa as rotas de src/router/index.j
 import './style.css' // Importa o Tailwind CSS (se houver)
 
 function showErrorOverlay(title, message) {
+	// Só em desenvolvimento: em produção o usuário não deve ver detalhes técnicos
+	if (!import.meta.env.DEV) return
 	try {
 		let overlay = document.getElementById('dev-error-overlay')
 		if (!overlay) {

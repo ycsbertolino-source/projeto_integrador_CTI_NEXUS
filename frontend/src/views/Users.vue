@@ -39,6 +39,31 @@ async function mudarStatus(user, novoStatus) {
     : { type: 'error', text: result.message }
 }
 
+// ---- Editar nome, e-mail e função ----
+const editando = ref(null) // { id, name, email, role, isSelf } enquanto o formulário está aberto
+const salvandoEdicao = ref(false)
+
+function abrirEdicao(user) {
+  const original = authStore.getUserById(user.id)
+  editando.value = { id: user.id, name: original.name, email: original.email, role: original.role, isSelf: user.isSelf }
+  message.value = { type: '', text: '' }
+}
+
+async function salvarEdicao() {
+  const dados = editando.value
+  if (!dados.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email.trim())) {
+    message.value = { type: 'error', text: 'Informe o nome e um e-mail válido.' }
+    return
+  }
+  salvandoEdicao.value = true
+  const result = await authStore.editarUsuario(dados.id, dados)
+  salvandoEdicao.value = false
+  if (result.ok) editando.value = null
+  message.value = result.ok
+    ? { type: 'success', text: `Dados de ${result.user.name} atualizados.` }
+    : { type: 'error', text: result.message }
+}
+
 // Para quem esqueceu a senha: o admin define uma nova e passa para a pessoa
 async function redefinirSenha(user) {
   const novaSenha = window.prompt(`Nova senha para ${user.name} (8 a 72 caracteres, com letras e números):`)
@@ -58,15 +83,15 @@ async function redefinirSenha(user) {
   <section class="page-container">
     <header class="page-header">
       <div>
-        <p class="eyebrow">Administracao</p>
-        <h1>Usuarios</h1>
-        <p class="subtitle">Gerencie acessos, funcoes e permissoes da equipe.</p>
+        <p class="eyebrow">Administração</p>
+        <h1>Usuários</h1>
+        <p class="subtitle">Gerencie acessos, funções e permissões da equipe.</p>
       </div>
-      <router-link class="primary-button" to="/app/usuarios/novo">Novo usuario</router-link>
+      <router-link class="primary-button" to="/app/usuarios/novo">Novo usuário</router-link>
     </header>
 
     <div class="toolbar">
-      <input v-model="search" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuarios" />
+      <input v-model="search" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuários" />
       <select v-model="status" aria-label="Filtrar por status">
         <option>Todos</option>
         <option>Ativo</option>
@@ -77,12 +102,31 @@ async function redefinirSenha(user) {
 
     <p v-if="message.text" :class="['message', message.type]">{{ message.text }}</p>
 
+    <form v-if="editando" class="edit-panel" @submit.prevent="salvarEdicao">
+      <h2>Editar usuário</h2>
+      <div class="edit-grid">
+        <label>Nome<input v-model="editando.name" type="text" maxlength="120" /></label>
+        <label>E-mail<input v-model="editando.email" type="email" maxlength="160" :disabled="editando.isSelf" /></label>
+        <label>Função
+          <select v-model="editando.role" :disabled="editando.isSelf">
+            <option value="user">Usuário</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </label>
+      </div>
+      <p v-if="editando.isSelf" class="edit-note">Na sua própria conta só o nome pode ser alterado.</p>
+      <div class="edit-actions">
+        <button type="button" class="more-button" @click="editando = null">Cancelar</button>
+        <button type="submit" class="primary-button" :disabled="salvandoEdicao">{{ salvandoEdicao ? 'Salvando...' : 'Salvar' }}</button>
+      </div>
+    </form>
+
     <div class="table-panel">
       <table>
         <thead>
           <tr>
-            <th>Usuario</th>
-            <th>Funcao</th>
+            <th>Usuário</th>
+            <th>Função</th>
             <th>Status</th>
             <th>Cadastrado em</th>
             <th></th>
@@ -100,6 +144,7 @@ async function redefinirSenha(user) {
             </td>
             <td>{{ user.createdAt }}</td>
             <td class="actions-cell">
+              <button class="action-link" type="button" @click="abrirEdicao(user)">Editar</button>
               <span v-if="user.isSelf" class="self-tag">Você</span>
               <template v-else>
                 <button v-if="user.status !== 'Ativo'" class="action-link" type="button" @click="mudarStatus(user, 'Ativo')">Aprovar</button>
@@ -110,12 +155,37 @@ async function redefinirSenha(user) {
           </tr>
         </tbody>
       </table>
-      <p v-if="!filteredUsers.length" class="empty">Nenhum usuario encontrado.</p>
+      <p v-if="!filteredUsers.length" class="empty">Nenhum usuário encontrado.</p>
     </div>
   </section>
 </template>
 
 <style scoped>
+.edit-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 20px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.edit-panel h2 { margin: 0; color: var(--color-heading); font-size: 1rem; }
+.edit-grid { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 12px; }
+.edit-grid label { display: grid; gap: 6px; color: var(--color-body); font-size: .8rem; font-weight: 700; }
+.edit-grid input, .edit-grid select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 8px;
+  color: var(--color-heading);
+  background: var(--color-surface);
+}
+.edit-grid :disabled { opacity: .6; cursor: not-allowed; }
+.edit-note { margin: 0; color: var(--color-muted); font-size: .8rem; }
+.edit-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 760px) { .edit-grid { grid-template-columns: 1fr; } }
+
 .page-container {
   max-width: 1280px;
   margin: 0 auto;
