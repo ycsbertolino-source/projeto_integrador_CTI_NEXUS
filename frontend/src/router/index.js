@@ -1,15 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 
-// Home, Login e Cadastro entram no pacote principal (são as primeiras telas abertas).
 import HomeView from '../views/Home.vue'
 import LoginView from '../views/Login.vue'
 import CadastroView from '../views/Cadastro.vue'
 
-// O painel interno só é baixado quando o usuário entra nele (deixa o primeiro carregamento mais leve).
 const AppLayout = () => import('../Layouts/AppLayout.vue')
 const Upload = () => import('../views/Upload.vue')
-const DashboardView = () => import('../views/DashboardView.vue') // Gráficos: lê o banco (Azure/Neon)
+const DashboardView = () => import('../views/DashboardView.vue')
 const Users = () => import('../views/Users.vue')
 const UserCreate = () => import('../views/UserCreate.vue')
 const Settings = () => import('../views/Settings.vue')
@@ -17,7 +15,6 @@ const Relatorio = () => import('../views/Relatorio.vue')
 const Relatorios = () => import('../views/Relatorios.vue')
 
 const routes = [
-  // Páginas Públicas
   {
     path: '/',
     name: 'home',
@@ -33,18 +30,17 @@ const routes = [
     name: 'cadastro',
     component: CadastroView,
   },
-  // Rota Pai do Painel Interno (Contém a Sidebar e o Header)
   {
     path: '/app',
     component: AppLayout,
     redirect: '/app/upload',
     meta: { requiresAuth: true },
     children: [
-      { path: 'dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true } }, // Gráficos
+      { path: 'dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true } },
       { path: 'upload', name: 'upload', component: Upload, meta: { requiresAuth: true } },
       { path: 'relatorio', name: 'relatorio', component: Relatorio, meta: { requiresAuth: true } },
       { path: 'relatorios', name: 'relatorios', component: Relatorios, meta: { requiresAuth: true } },
-      { path: 'graficos', redirect: { name: 'dashboard' } }, // endereço antigo da tela Estatísticas
+      { path: 'graficos', redirect: { name: 'dashboard' } },
       { path: 'configuracoes', name: 'settings', component: Settings, meta: { requiresAuth: true } },
 
       { path: 'usuarios', name: 'users', component: Users, meta: { requiresAuth: true, admin: true } },

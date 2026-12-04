@@ -1,14 +1,3 @@
-"""
-testar_tudo.py — confere se o Python, o Java e o dashboard estão no ar.
-
-Uso (na raiz do projeto):
-  python testes/testar_tudo.py                                   # testa o seu computador (localhost)
-  python testes/testar_tudo.py --back https://cti-api-SEUNOME.azurewebsites.net \
-                               --python https://cti-python-SEUNOME.azurewebsites.net
-
-O login usa ADMIN_EMAIL e ADMIN_PASSWORD (variáveis de ambiente ou backend/.env).
-Se não encontrar, pergunta a senha no terminal. Nada é gravado: o teste só LÊ.
-"""
 import argparse
 import getpass
 import json
@@ -20,19 +9,18 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # acentos no terminal do Windows
-resultados = []  # (ok, nome, detalhe)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+resultados = []
 
 
 def chamar(url, metodo="GET", corpo=None, token=None):
-    """Faz o pedido HTTP e devolve (status, json ou texto)."""
     cabecalhos = {"Content-Type": "application/json"}
     if token:
         cabecalhos["Authorization"] = f"Bearer {token}"
     dados = json.dumps(corpo).encode() if corpo is not None else None
     pedido = urllib.request.Request(url, data=dados, method=metodo, headers=cabecalhos)
     try:
-        with urllib.request.urlopen(pedido, timeout=90) as resposta:  # a Azure gratuita pode demorar para "acordar"
+        with urllib.request.urlopen(pedido, timeout=90) as resposta:
             texto = resposta.read().decode()
             status = resposta.status
     except urllib.error.HTTPError as erro:

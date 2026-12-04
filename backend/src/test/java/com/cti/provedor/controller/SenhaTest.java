@@ -15,7 +15,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Trocar a própria senha e o admin redefinir a senha de quem esqueceu. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:senha;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
@@ -41,25 +40,21 @@ class SenhaTest {
     void usuarioTrocaASenhaEAdminRedefineDeOutro() throws Exception {
         String admin = login("admin@teste.local", "Admin12345");
 
-        // senha atual errada -> 400
         mvc.perform(patch("/api/auth/senha").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"senhaAtual\":\"errada123\",\"novaSenha\":\"NovaSenha1\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erro").value("A senha atual está incorreta."));
 
-        // nova senha fraca -> 400 com o campo
         mvc.perform(patch("/api/auth/senha").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"senhaAtual\":\"Admin12345\",\"novaSenha\":\"curta\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campo").value("novaSenha"));
 
-        // troca certa -> 200, e o login passa a usar a senha nova
         mvc.perform(patch("/api/auth/senha").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"senhaAtual\":\"Admin12345\",\"novaSenha\":\"NovaSenha1\"}"))
                 .andExpect(status().isOk());
         admin = login("admin@teste.local", "NovaSenha1");
 
-        // cadastra um usuário, admin aprova e redefine a senha dele
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Bia\",\"email\":\"bia@teste.local\",\"senha\":\"Original1\"}"))
                 .andExpect(status().isCreated());
@@ -76,7 +71,6 @@ class SenhaTest {
                 .andExpect(status().isOk());
         login("bia@teste.local", "Redefinida1");
 
-        // usuário comum não pode redefinir senha de ninguém -> 403
         String bia = login("bia@teste.local", "Redefinida1");
         mvc.perform(patch("/api/admin/usuarios/1/senha").header("Authorization", bia)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"novaSenha\":\"Qualquer1\"}"))

@@ -2,11 +2,9 @@ import { defineStore } from 'pinia'
 import api, { TOKEN_KEY, mensagemDeErro } from '@/services/api'
 import { useUploadStore } from '@/stores/uploadStore'
 
-// O backend usa APROVADO/PENDENTE/BLOQUEADO; as telas mostram Ativo/Pendente/Bloqueado
 const STATUS_PARA_TELA = { APROVADO: 'Ativo', PENDENTE: 'Pendente', BLOQUEADO: 'Bloqueado' }
 const STATUS_PARA_API = { Ativo: 'APROVADO', Pendente: 'PENDENTE', Bloqueado: 'BLOQUEADO' }
 
-// UsuarioDto do backend -> formato usado nas telas
 const paraTela = (dto) => ({
   id: dto.id,
   name: dto.nome,
@@ -24,11 +22,10 @@ export const useAuthStore = defineStore('auth', {
     loading: false,
     authError: '',
     users: [],
-    verificado: false, // já perguntou ao backend quem é o usuário?
+    verificado: false,
   }),
 
   actions: {
-    // POST /api/auth/login -> guarda o token JWT
     async login({ email, password }) {
       this.loading = true
       this.authError = ''
@@ -60,12 +57,11 @@ export const useAuthStore = defineStore('auth', {
       this.verificado = true
 
       const uploadStore = useUploadStore()
-      uploadStore.limpar() // a próxima pessoa neste navegador não vê a planilha aberta
+      uploadStore.limpar()
       uploadStore.historico = []
       uploadStore.syncUserHistory()
     },
 
-    // GET /api/auth/me -> descobre quem é o dono do token (só uma vez por carregamento)
     async checkAuth() {
       if (this.verificado) return Boolean(this.user)
 
@@ -91,7 +87,6 @@ export const useAuthStore = defineStore('auth', {
       return Boolean(this.user)
     },
 
-    // POST /api/auth/register -> o usuário nasce PENDENTE
     async registerUser({ name, email, password, matricula, turma }) {
       this.loading = true
       try {
@@ -110,7 +105,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // GET /api/admin/usuarios (só ADMIN)
     async loadUsers() {
       try {
         const { data } = await api.get('/api/admin/usuarios')
@@ -125,7 +119,6 @@ export const useAuthStore = defineStore('auth', {
       return this.users.find((user) => Number(user.id) === Number(userId)) || null
     },
 
-    // PATCH /api/admin/usuarios/{id}/status -> aprova ou bloqueia
     async alterarStatus(userId, status) {
       try {
         const { data } = await api.patch(`/api/admin/usuarios/${userId}/status`, {
@@ -139,7 +132,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // PATCH /api/auth/senha -> o usuário logado troca a própria senha
     async trocarSenha(senhaAtual, novaSenha) {
       try {
         const { data } = await api.patch('/api/auth/senha', { senhaAtual, novaSenha })
@@ -149,7 +141,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // PUT /api/admin/usuarios/{id} -> admin corrige nome, e-mail e função
     async editarUsuario(userId, { name, email, role }) {
       try {
         const { data } = await api.put(`/api/admin/usuarios/${userId}`, {
@@ -166,7 +157,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // PATCH /api/admin/usuarios/{id}/senha -> admin define senha nova para quem esqueceu
     async redefinirSenha(userId, novaSenha) {
       try {
         await api.patch(`/api/admin/usuarios/${userId}/senha`, { novaSenha })
@@ -176,7 +166,6 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // Admin cria um usuário: cadastra (nasce PENDENTE) e, se pedido, já aprova
     async criarUsuario({ name, email, password, status }) {
       const cadastro = await this.registerUser({ name, email, password })
       if (!cadastro.ok || status !== 'Ativo') return cadastro

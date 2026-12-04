@@ -30,7 +30,6 @@ SIGLAS = {"crm": "CRM", "erp": "ERP", "saas": "SaaS", "ti": "TI", "vpn": "VPN", 
 
 
 def titulo(valor: Any) -> str:
-    # Mesma regra do Padronizacao.java: "maria da silva" -> "Maria da Silva"
     return " ".join(
         parte.lower() if indice > 0 and parte.lower() in PARTICULAS else parte.capitalize()
         for indice, parte in enumerate(_texto(valor).split())
@@ -38,7 +37,6 @@ def titulo(valor: Any) -> str:
 
 
 def titulo_servico(valor: Any) -> str:
-    # "crm" -> "CRM", "suporte" -> "Suporte"
     return " ".join(SIGLAS.get(parte.lower(), parte) for parte in titulo(valor).split())
 
 

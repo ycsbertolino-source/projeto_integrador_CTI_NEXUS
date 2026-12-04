@@ -2,7 +2,6 @@ package com.cti.provedor.config;
 
 import org.springframework.http.HttpStatus;
 
-/** O nosso erro com status HTTP: vira {"erro": "..."} no ErroHandler. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

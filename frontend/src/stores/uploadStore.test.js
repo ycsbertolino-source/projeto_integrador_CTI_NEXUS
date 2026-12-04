@@ -1,4 +1,3 @@
-// Testes da validação da planilha (rodam com: npm test)
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useUploadStore } from './uploadStore'
@@ -16,7 +15,6 @@ describe('uploadStore', () => {
     store = useUploadStore()
   })
 
-  // Mesmo caminho de lerArquivo: as linhas lidas vão para dadosOriginais e passam por tratarDados()
   const carregar = (linhas) => {
     store.dadosOriginais = linhas
     store.tratarDados()

@@ -21,15 +21,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** GET lista os usuários; PUT edita; PATCH aprova, bloqueia ou redefine a senha. */
 @RestController
-@RequestMapping("/api/admin/usuarios")  // só ADMIN entra (SecurityConfig)
+@RequestMapping("/api/admin/usuarios")
 public class AdminUsuarioController {
 
     public record AlterarStatusRequest(
-            @NotNull(message = "Informe o status") StatusUsuario status) {}  // { "status": "APROVADO" }
+            @NotNull(message = "Informe o status") StatusUsuario status) {}
 
-    public record EditarUsuarioRequest(  // { "nome": "...", "email": "...", "perfil": "USER" }
+    public record EditarUsuarioRequest(
             @NotBlank(message = "Informe o nome") @Size(max = 120, message = "Nome com no máximo 120 caracteres") String nome,
             @NotBlank(message = "Informe o e-mail") @Email(message = "E-mail inválido")
             @Size(max = 160, message = "E-mail com no máximo 160 caracteres") String email,
@@ -41,12 +40,12 @@ public class AdminUsuarioController {
         this.service = service;
     }
 
-    @GetMapping  // GET /api/admin/usuarios?status=PENDENTE (opcional)
+    @GetMapping
     public List<UsuarioDto> listar(@RequestParam(required = false) StatusUsuario status) {
         return service.listar(status);
     }
 
-    @PutMapping("/{id}")  // edita nome, e-mail e função
+    @PutMapping("/{id}")
     public UsuarioDto editar(@PathVariable Long id, @Valid @RequestBody EditarUsuarioRequest req,
                              Authentication authentication) {
         return service.editar(id, req.nome(), req.email(), req.perfil(), service.atual(authentication));
@@ -58,7 +57,7 @@ public class AdminUsuarioController {
         return service.alterarStatus(id, req.status(), service.atual(authentication));
     }
 
-    @PatchMapping("/{id}/senha")  // { "novaSenha": "..." } -> para quem esqueceu a senha
+    @PatchMapping("/{id}/senha")
     public UsuarioDto redefinirSenha(@PathVariable Long id, @Valid @RequestBody RedefinirSenhaRequest req,
                                      Authentication authentication) {
         return service.redefinirSenha(id, req.novaSenha(), service.atual(authentication));

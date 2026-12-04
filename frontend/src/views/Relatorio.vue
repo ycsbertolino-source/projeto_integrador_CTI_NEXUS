@@ -7,8 +7,6 @@ import { FileSpreadsheet, CheckCircle2, AlertTriangle, LayoutGrid, ArrowLeft } f
 const store = useUploadStore()
 const router = useRouter()
 
-// Campos conhecidos da planilha, usados pra extrair o "tipo" de cada mensagem de erro
-// (o store guarda a mensagem já pronta em texto, ex: "codigo_cliente está em branco.")
 const CAMPOS_CONHECIDOS = [
   'codigo_cliente', 'nome_cliente', 'consultor', 'segmento',
   'nivel_cliente', 'faturamento_anual', 'servicos_contratados',
@@ -20,7 +18,6 @@ function extrairCampo(mensagemErro) {
   return campo || 'outro'
 }
 
-// Lista "achatada": uma linha por erro (número da linha + campo + mensagem)
 const errosDetalhados = computed(() => {
   const lista = []
   for (const linha of store.dadosTratados) {
@@ -35,7 +32,6 @@ const errosDetalhados = computed(() => {
   return lista
 })
 
-// Agrupamento por tipo de validação, pra tabela "Validação realizada / Quantidade"
 const resumoPorTipo = computed(() => {
   const contagem = {}
   for (const erro of errosDetalhados.value) {
@@ -79,7 +75,6 @@ function voltarParaUpload() {
     </div>
 
     <template v-else>
-      <!-- Cards de resumo -->
       <div class="stats-grid">
         <div class="panel stat-card">
           <FileSpreadsheet class="icon tone-neutral" />
@@ -103,7 +98,6 @@ function voltarParaUpload() {
         </div>
       </div>
 
-      <!-- Etapa 02: Axios envia as linhas válidas ao Spring Boot, que valida de novo (DTO + Service) -->
       <div class="panel send-panel">
         <div class="send-row">
           <div>
@@ -136,7 +130,6 @@ function voltarParaUpload() {
         </div>
       </div>
 
-      <!-- Etapa 03: envia ao Spring Boot, que repassa ao Python; o lote fica salvo no banco -->
       <div v-if="store.clientesPreparados || store.loteAtual" class="panel send-panel">
         <div class="send-row">
           <div>
@@ -172,7 +165,6 @@ function voltarParaUpload() {
         </div>
       </div>
 
-      <!-- Lista devolvida pelo backend, já padronizada (segmento, consultor, UF...) -->
       <div v-if="store.clientesPreparados?.length" class="panel">
         <div class="panel-heading"><h2>Dados preparados pelo backend</h2></div>
         <div class="table-scroll">
@@ -191,7 +183,6 @@ function voltarParaUpload() {
         </div>
       </div>
 
-      <!-- Tabela resumo por tipo de validação -->
       <div class="panel">
         <div class="panel-heading"><h2>Validação realizada</h2></div>
         <table>
@@ -211,7 +202,6 @@ function voltarParaUpload() {
         </table>
       </div>
 
-      <!-- Detalhe linha a linha dos erros -->
       <div class="panel">
         <div class="panel-heading"><h2>Detalhamento dos erros</h2></div>
         <div class="table-scroll">
@@ -233,7 +223,6 @@ function voltarParaUpload() {
         </div>
       </div>
 
-      <!-- Linhas totalmente válidas, pra conferência -->
       <div v-if="store.linhasValidas.length" class="panel">
         <div class="panel-heading"><h2>Registros válidos</h2></div>
         <div class="table-scroll">

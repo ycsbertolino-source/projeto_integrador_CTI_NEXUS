@@ -22,7 +22,7 @@ public class AuthService {
     private final UsuarioRepository repo;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
-    private final LimiteDeLogin limite;  // trava o e-mail depois de 5 senhas erradas
+    private final LimiteDeLogin limite;
 
     public AuthService(UsuarioRepository repo, PasswordEncoder encoder, JwtService jwt, LimiteDeLogin limite) {
         this.repo = repo;
@@ -31,10 +31,9 @@ public class AuthService {
         this.limite = limite;
     }
 
-    /** Criptografa a senha com BCrypt e cria o usuário como USER e PENDENTE. */
     public MensagemResponse cadastrar(CadastroRequest req) {
         String email = req.email().trim().toLowerCase();
-        if (req.senha().getBytes(StandardCharsets.UTF_8).length > 72)  // limite do BCrypt
+        if (req.senha().getBytes(StandardCharsets.UTF_8).length > 72)
             throw new ApiException(HttpStatus.BAD_REQUEST, "A senha é longa demais (máximo de 72 bytes).");
         if (repo.existsByEmailIgnoreCase(email))
             throw new ApiException(HttpStatus.CONFLICT, "Já existe um cadastro com este e-mail.");
@@ -42,21 +41,19 @@ public class AuthService {
         Usuario u = new Usuario();
         u.setNome(req.nome().trim());
         u.setEmail(email);
-        u.setSenhaHash(encoder.encode(req.senha()));  // CRIPTOGRAFADA, nunca pura
+        u.setSenhaHash(encoder.encode(req.senha()));
         u.setMatricula(vazioParaNulo(req.matricula()));
         u.setTurma(vazioParaNulo(req.turma()));
         u.setPerfil(PerfilUsuario.USER);
-        u.setStatus(StatusUsuario.PENDENTE);          // espera o admin liberar
+        u.setStatus(StatusUsuario.PENDENTE);
         u.setCriadoEm(Datas.agoraUtc());
         repo.save(u);
         return new MensagemResponse("Cadastro recebido! Você poderá entrar assim que o administrador liberar o seu acesso.");
     }
 
-    /** Confere a senha, depois o status, e só então devolve o token JWT. */
     public LoginResponse entrar(LoginRequest req) {
-        limite.verificar(req.email());  // 429 se errou a senha muitas vezes
+        limite.verificar(req.email());
         Usuario u = repo.findByEmailIgnoreCase(req.email().trim()).orElse(null);
-        // A senha é conferida antes do status, para não revelar quais e-mails existem.
         if (u == null || !encoder.matches(req.senha(), u.getSenhaHash())) {
             limite.registrarFalha(req.email());
             throw new ApiException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.");

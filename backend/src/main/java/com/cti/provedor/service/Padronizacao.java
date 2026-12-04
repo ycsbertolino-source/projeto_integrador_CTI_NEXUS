@@ -5,7 +5,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** "IND." vira Indústria. Serve para avisar o usuário; quem aplica de verdade é o Python. */
 public final class Padronizacao {
 
     private Padronizacao() {}
@@ -21,16 +20,13 @@ public final class Padronizacao {
 
     private static final Set<String> PARTICULAS = Set.of("de", "da", "do", "das", "dos", "e");
 
-    /** "INDÚSTRIA" -> "industria", "IND." -> "ind" */
     static String simples(String texto) {
         String semAcento = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         return semAcento.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
     }
 
-    /** Nome oficial do segmento, ou null se não for reconhecido. */
     public static String segmento(String texto) { return SEGMENTOS.get(simples(texto)); }
 
-    /** "ANA SOUZA" -> "Ana Souza"; "maria da silva" -> "Maria da Silva" */
     public static String tituloNome(String texto) {
         String[] palavras = texto.trim().toLowerCase(Locale.ROOT).split("\\s+");
         StringBuilder saida = new StringBuilder();
@@ -38,7 +34,7 @@ public final class Padronizacao {
             String p = palavras[i];
             if (p.isEmpty()) continue;
             if (saida.length() > 0) saida.append(' ');
-            if (i > 0 && PARTICULAS.contains(p)) saida.append(p);  // partículas minúsculas
+            if (i > 0 && PARTICULAS.contains(p)) saida.append(p);
             else saida.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
         }
         return saida.toString();

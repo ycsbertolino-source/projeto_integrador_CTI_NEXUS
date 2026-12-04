@@ -16,7 +16,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Admin edita nome, e-mail e função; e o login trava depois de 5 senhas erradas. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:admin;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
@@ -62,13 +61,11 @@ class AdminUsuarioTest {
                 .andExpect(jsonPath("$.email").value("caio.lima@teste.local"))
                 .andExpect(jsonPath("$.perfil").value("ADMIN"));
 
-        // e-mail de outra pessoa -> 409
         mvc.perform(put("/api/admin/usuarios/" + idCaio).header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Caio\",\"email\":\"admin@teste.local\",\"perfil\":\"USER\"}"))
                 .andExpect(status().isConflict());
 
-        // o próprio admin pode trocar o nome, mas não a função nem o e-mail
         mvc.perform(put("/api/admin/usuarios/" + idAdmin).header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Chefe\",\"email\":\"admin@teste.local\",\"perfil\":\"ADMIN\"}"))
@@ -78,7 +75,6 @@ class AdminUsuarioTest {
                         .content("{\"nome\":\"Chefe\",\"email\":\"admin@teste.local\",\"perfil\":\"USER\"}"))
                 .andExpect(status().isBadRequest());
 
-        // dados inválidos -> 400 com o campo
         mvc.perform(put("/api/admin/usuarios/" + idCaio).header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"\",\"email\":\"nao-e-email\",\"perfil\":\"USER\"}"))
@@ -101,7 +97,6 @@ class AdminUsuarioTest {
                             .content("{\"email\":\"dani@teste.local\",\"senha\":\"errada123\"}"))
                     .andExpect(status().isUnauthorized());
         }
-        // agora nem a senha certa entra
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"dani@teste.local\",\"senha\":\"Original1\"}"))
                 .andExpect(status().isTooManyRequests())

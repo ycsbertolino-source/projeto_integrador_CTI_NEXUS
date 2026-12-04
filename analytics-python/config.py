@@ -14,7 +14,6 @@ def database_url() -> str | URL:
     if url:
         return url
 
-    # DB_SSLMODE=require é obrigatório no PostgreSQL da Azure (cadastrado nas variáveis do App Service)
     sslmode = os.getenv("DB_SSLMODE", "").strip()
     return URL.create(
         "postgresql+psycopg2",

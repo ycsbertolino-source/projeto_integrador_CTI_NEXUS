@@ -27,7 +27,6 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/** O cérebro do upload: confere o pedido, valida de novo e manda só as válidas ao Python. */
 @Service
 public class UploadService {
 
@@ -42,16 +41,16 @@ public class UploadService {
     }
 
     public Map<String, Object> receberValidadas(EnvioValidadasRequest req) {
-        if (req == null || req.linhas() == null || req.linhas().isEmpty())  // sem linhas: 400
+        if (req == null || req.linhas() == null || req.linhas().isEmpty())
             throw new ApiException(HttpStatus.BAD_REQUEST, "Não há linhas validadas para enviar.");
-        if (req.linhas().size() > props.upload().maxLinhas())             // acima do limite: 422
+        if (req.linhas().size() > props.upload().maxLinhas())
             throw new ApiException(UNPROCESSABLE_ENTITY,
                     "A planilha passou do limite de " + props.upload().maxLinhas() + " linhas.");
         String nome = nomeSeguro(req.arquivoNome());
         int descartadas = req.descartadas() == null ? 0 : Math.max(0, req.descartadas());
 
         List<LinhaPlanilha> brutas = new ArrayList<>(req.linhas().size());
-        int posicao = 2;  // a linha 1 da planilha é o cabeçalho
+        int posicao = 2;
         for (LinhaEnvio e : req.linhas()) {
             if (e == null) { posicao++; continue; }
             Map<String, String> campos = new LinkedHashMap<>();
@@ -69,16 +68,16 @@ public class UploadService {
             brutas.add(new LinhaPlanilha(numero, campos));
             posicao++;
         }
-        return registrar(nome, brutas, descartadas);  // valida de novo e envia ao Python
+        return registrar(nome, brutas, descartadas);
     }
 
     private Map<String, Object> registrar(String nome, List<LinhaPlanilha> brutas, int descartadas) {
-        List<ResultadoLinha> resultado = validacao.validar(brutas);  // VALIDAÇÃO NO BACKEND
+        List<ResultadoLinha> resultado = validacao.validar(brutas);
         List<Map<String, Object>> validas = new ArrayList<>();
         List<String> rejeitadas = new ArrayList<>();
         int comAviso = 0;
         for (ResultadoLinha r : resultado) {
-            if (!r.valida()) {  // linha com erro: só informa o usuário
+            if (!r.valida()) {
                 rejeitadas.add("Linha " + r.numero() + ": " + String.join(" | ", r.erros()));
                 continue;
             }
@@ -105,7 +104,6 @@ public class UploadService {
         return saida;
     }
 
-    /** Uma linha válida no formato que o Python recebe (coluna -> valor). */
     private Map<String, Object> paraPython(ResultadoLinha r) {
         Map<String, Object> linha = new LinkedHashMap<>();
         linha.put("numero_linha", r.numero());
@@ -119,7 +117,6 @@ public class UploadService {
         return texto == null || texto.isBlank() ? null : texto;
     }
 
-    /** Só o nome do arquivo (sem pastas), no máximo 255 caracteres. */
     private static String nomeSeguro(String nome) {
         if (nome == null || nome.isBlank()) return "planilha";
         String base = nome.replace('\\', '/');

@@ -1,16 +1,13 @@
 
 
-import { defineStore } from 'pinia' 		// Importa a função defineStore da Pinia para gerenciar o estado global
-// A biblioteca SheetJS (xlsx) é grande, então só é baixada quando o usuário envia uma planilha.
-// Depois de carregada, fica guardada nesta variável e é usada na leitura e no tratamento das datas.
+import { defineStore } from 'pinia'
 let XLSX = null
 import { useAuthStore } from '@/stores/authStore'
 import api, { dashboardService, mensagemDeErro } from '@/services/api'
 
 const HISTORY_KEY_PREFIX = 'cti_upload_history_'
-const TAMANHO_MAXIMO_MB = 10 // Mesmo limite informado na tela de Upload
+const TAMANHO_MAXIMO_MB = 10
 
-// Variações aceitas -> nome oficial (mesma lista do Padronizacao.java e do limpeza.py)
 const SEGMENTOS = {
   ind: 'Indústria', industria: 'Indústria',
   com: 'Comércio', comercio: 'Comércio',
@@ -20,60 +17,51 @@ const SEGMENTOS = {
   tec: 'Tecnologia', ti: 'Tecnologia', tecnologia: 'Tecnologia',
 }
 
-// "INDÚSTRIA" -> "industria", "IND." -> "ind"
 function simplificar(texto) {
   return String(texto).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
 export const useUploadStore = defineStore('upload', {
-
-  // =====================================================
-  // STATE
-  // =====================================================
   state: () => ({
-    arquivo: null,          // Armazena o objeto do arquivo selecionado pelo usuário
-    dadosOriginais: [],     // Armazena os dados brutos convertidos diretamente do Excel
-    dadosTratados: [],      // Armazena os dados após passarem por limpeza e validação
-    erro: '',               // Armazena mensagens globais de erro (ex: formato inválido)
-    dataUpload: null,       // Guarda a data e hora exatas em que o upload foi feito
-    historico: [],          // Guarda o histórico de uploads por usuário
-    enviando: false,        // true enquanto as linhas válidas vão para o backend
-    resultadoEnvio: null,   // Resposta do POST /api/uploads/validadas (contagens + rejeitadas)
-    erroEnvio: '',          // Mensagem de erro do envio ao backend
-    validandoBackend: false, // true enquanto o POST /api/clientes/validar está em andamento
-    clientesPreparados: null, // Lista devolvida pelo backend (validada e padronizada)
-    errosBackend: [],       // Mensagens de erro devolvidas pelo backend
-    historicoAtualId: null, // id do registro do histórico que está aberto no Relatório
-    lotesServidor: [],      // Uploads salvos no banco (GET /api/dashboard/lotes), iguais em qualquer navegador
+    arquivo: null,
+    dadosOriginais: [],
+    dadosTratados: [],
+    erro: '',
+    dataUpload: null,
+    historico: [],
+    enviando: false,
+    resultadoEnvio: null,
+    erroEnvio: '',
+    validandoBackend: false,
+    clientesPreparados: null,
+    errosBackend: [],
+    historicoAtualId: null,
+    lotesServidor: [],
     carregandoLotes: false,
     erroLotes: ''
   }),
 
 
-  // =====================================================
-  // GETTERS
-  // =====================================================
   getters: {
 
-    totalLinhas: (state) => state.dadosTratados.length, 	// Retorna a quantidade total de linhas tratadas
+    totalLinhas: (state) => state.dadosTratados.length,
 
     totalColunas: (state) => {
-      if (!state.dadosTratados.length) return 0 // Se não houver dados, retorna 0 colunas
-      return Object.keys(state.dadosTratados[0]).filter(coluna => coluna !== 'erros' && coluna !== 'numero_linha').length // Conta as colunas reais ignorando os metadados de controle
+      if (!state.dadosTratados.length) return 0
+      return Object.keys(state.dadosTratados[0]).filter(coluna => coluna !== 'erros' && coluna !== 'numero_linha').length
     },
 
     colunas: (state) => {
-      if (!state.dadosTratados.length) return [] // Se não houver dados, retorna array vazio
-      return Object.keys(state.dadosTratados[0]).filter(coluna => coluna !== 'erros' && coluna !== 'numero_linha') // Retorna os nomes das colunas reais da planilha
+      if (!state.dadosTratados.length) return []
+      return Object.keys(state.dadosTratados[0]).filter(coluna => coluna !== 'erros' && coluna !== 'numero_linha')
     },
 
-    totalValidas: (state) => state.dadosTratados.filter(linha => linha.erros.length === 0).length, // Conta quantas linhas passaram sem nenhum erro
-    totalComErro: (state) => state.dadosTratados.filter(linha => linha.erros.length > 0).length, // Conta quantas linhas possuem pelo menos um erro
+    totalValidas: (state) => state.dadosTratados.filter(linha => linha.erros.length === 0).length,
+    totalComErro: (state) => state.dadosTratados.filter(linha => linha.erros.length > 0).length,
 
-    linhasComErro: (state) => state.dadosTratados.filter(linha => linha.erros.length > 0), // Retorna apenas as linhas que contêm erros
-    linhasValidas: (state) => state.dadosTratados.filter(linha => linha.erros.length === 0)  // Retorna apenas as linhas totalmente válidas
+    linhasComErro: (state) => state.dadosTratados.filter(linha => linha.erros.length > 0),
+    linhasValidas: (state) => state.dadosTratados.filter(linha => linha.erros.length === 0)
     ,
-    // Compatibilidade com nomes usados nas views
     nomeArquivo: (state) => (state.arquivo ? (state.arquivo.name || state.arquivo) : ''),
     processado: (state) => state.dadosTratados && state.dadosTratados.length > 0,
     totalRegistros: (state) => state.dadosTratados.length,
@@ -114,14 +102,10 @@ export const useUploadStore = defineStore('upload', {
       return out
     },
 
-    // Número do lote no banco da planilha aberta (null se ela ainda não foi enviada para análise)
     loteAtual: (state) => state.historico.find((h) => h.id === state.historicoAtualId)?.loteId ?? null
   },
 
 
-  // =====================================================
-  // ACTIONS
-  // =====================================================
   actions: {
 
     getCurrentUserHistoryKey() {
@@ -154,8 +138,6 @@ export const useUploadStore = defineStore('upload', {
       if (typeof window === 'undefined') return
 
       const key = this.getCurrentUserHistoryKey()
-      // O localStorage tem limite (~5 MB). Se estourar, descarta os uploads mais antigos
-      // em vez de deixar o erro subir (antes isso aparecia como "Não foi possível ler a planilha").
       let lista = this.historico
       while (lista.length) {
         try {
@@ -166,7 +148,7 @@ export const useUploadStore = defineStore('upload', {
           lista = lista.slice(0, -1)
         }
       }
-      try { localStorage.removeItem(key) } catch (error) { /* ignora */ }
+      try { localStorage.removeItem(key) } catch (error) {}
       console.warn('Histórico grande demais para o navegador; ele não foi salvo.')
     },
 
@@ -183,7 +165,7 @@ export const useUploadStore = defineStore('upload', {
         valid: validos,
         invalid: invalidos,
         createdAt: new Date().toISOString(),
-        loteId: null, // preenchido quando a planilha é enviada para análise e salva no banco
+        loteId: null,
         dadosOriginais: JSON.parse(JSON.stringify(this.dadosOriginais || [])),
         dadosTratados: JSON.parse(JSON.stringify(this.dadosTratados || [])),
       }
@@ -195,7 +177,6 @@ export const useUploadStore = defineStore('upload', {
     },
 
     carregarHistorico(itemOuId) {
-      // Aceita o registro do histórico ou só o id dele (a tela de Relatórios passa uma cópia resumida)
       const id = typeof itemOuId === 'object' && itemOuId !== null ? itemOuId.id : itemOuId
       const item = this.historico.find((h) => h.id === id) || itemOuId
       if (!item || typeof item !== 'object') return false
@@ -206,7 +187,6 @@ export const useUploadStore = defineStore('upload', {
       this.historicoAtualId = item.id ?? null
       this.arquivo = { name: item.name || 'Planilha' }
       this.dadosOriginais = JSON.parse(JSON.stringify(dadosOriginais))
-      // No JSON as datas viram texto; volta para Date (Dashboard e Estatísticas usam getFullYear)
       this.dadosTratados = JSON.parse(JSON.stringify(dadosTratados)).map((linha) => ({
         ...linha,
         erros: Array.isArray(linha.erros) ? linha.erros : [],
@@ -222,19 +202,16 @@ export const useUploadStore = defineStore('upload', {
       return true
     },
 
-    // Etapa da aula: Pinia valida -> Axios envia JSON -> Spring Boot (DTO + Service) valida de novo
-    // -> devolve a lista preparada. Sem banco e sem Python. (POST /api/clientes/validar)
     async validarNoBackend() {
       this.errosBackend = []
       this.clientesPreparados = null
 
-      const validas = this.linhasValidas // só o que passou na validação do Pinia
+      const validas = this.linhasValidas
       if (!validas.length) {
         this.errosBackend = ['Não há linhas válidas para enviar.']
         return false
       }
 
-      // Date -> "aaaa-mm-dd" (formato que o LocalDate do DTO entende)
       const dataIso = (d) => {
         const data = d ? new Date(d) : null
         if (!data || Number.isNaN(data.getTime())) return null
@@ -242,14 +219,13 @@ export const useUploadStore = defineStore('upload', {
       }
       const texto = (valor) => (valor === null || valor === undefined ? '' : String(valor).trim())
 
-      // Mesmos nomes de campo do ClienteDTO.java
       const clientes = validas.map((linha) => ({
         codigoCliente: texto(linha.codigo_cliente),
         nomeCliente: texto(linha.nome_cliente),
         consultor: texto(linha.consultor),
         segmento: texto(linha.segmento),
         nivelCliente: texto(linha.nivel_cliente),
-        faturamentoAnual: linha.faturamento_anual_num ?? null, // número puro (Double no Java)
+        faturamentoAnual: linha.faturamento_anual_num ?? null,
         servicosContratados: texto(linha.servicos_contratados),
         dataContratacao: dataIso(linha.data_contratacao_date),
         cidade: texto(linha.cidade),
@@ -264,7 +240,6 @@ export const useUploadStore = defineStore('upload', {
       } catch (error) {
         const dados = error.response?.data
         if (dados?.campos) {
-          // "[0].nomeCliente" -> "Linha 2 · nomeCliente: O nome do cliente é obrigatório"
           this.errosBackend = Object.entries(dados.campos).map(([campo, mensagem]) => {
             const m = campo.match(/^\[(\d+)\]\.?(.*)$/)
             if (!m) return `${campo}: ${mensagem}`
@@ -280,12 +255,11 @@ export const useUploadStore = defineStore('upload', {
       }
     },
 
-    // Busca no banco a lista de uploads já processados (aparece em qualquer navegador).
     async carregarLotes() {
       this.carregandoLotes = true
       this.erroLotes = ''
       try {
-        const data = await dashboardService.lotes() // os 20 envios mais recentes
+        const data = await dashboardService.lotes()
         this.lotesServidor = Array.isArray(data) ? data : []
       } catch (error) {
         this.lotesServidor = []
@@ -295,8 +269,6 @@ export const useUploadStore = defineStore('upload', {
       }
     },
 
-    // Etapa de Ciência de Dados: envia as linhas válidas a /api/uploads/validadas,
-    // que valida de novo, repassa ao serviço Python e grava o lote no banco.
     async enviarValidadas() {
       this.erroEnvio = ''
       this.resultadoEnvio = null
@@ -309,7 +281,6 @@ export const useUploadStore = defineStore('upload', {
         consultor: texto(linha.consultor),
         segmento: texto(linha.segmento),
         nivelCliente: texto(linha.nivel_cliente),
-        // Usa o número puro (o texto "R$ 1.850,00" é só para exibir)
         faturamentoAnual: texto(linha.faturamento_anual_num ?? linha.faturamento_anual),
         servicosContratados: texto(linha.servicos_contratados),
         dataContratacao: texto(linha.data_contratacao),
@@ -326,11 +297,10 @@ export const useUploadStore = defineStore('upload', {
       try {
         const { data } = await api.post('/api/uploads/validadas', {
           arquivoNome: this.arquivo?.name || 'planilha',
-          descartadas: this.totalComErro, // linhas que o front já barrou
+          descartadas: this.totalComErro,
           linhas,
         })
         this.resultadoEnvio = data
-        // Liga o registro do histórico ao lote do banco (a tela Relatórios usa isso para abrir o detalhe)
         const registro = this.historico.find((h) => h.id === this.historicoAtualId)
         if (registro && data?.loteId != null) {
           registro.loteId = data.loteId
@@ -346,23 +316,23 @@ export const useUploadStore = defineStore('upload', {
     },
 
     async lerArquivo(file) {
-      this.erro = '' // Reseta a mensagem de erro global
-      this.resultadoEnvio = null // Nova planilha: esquece o envio anterior
+      this.erro = ''
+      this.resultadoEnvio = null
       this.historicoAtualId = null
       this.erroEnvio = ''
       this.clientesPreparados = null
       this.errosBackend = []
-      this.arquivo = file // Salva a referência do arquivo no estado
-      this.dataUpload = new Date() // Registra a data e hora atual do upload
-      this.dadosOriginais = [] // Limpa os dados brutos anteriores
-      this.dadosTratados = [] // Limpa os dados tratados anteriores
+      this.arquivo = file
+      this.dataUpload = new Date()
+      this.dadosOriginais = []
+      this.dadosTratados = []
 
-      if (!file) return // Interrompe a execução se nenhum arquivo foi passado
+      if (!file) return
 
-      const extensao = file.name.split('.').pop()?.toLowerCase() // Extrai e converte a extensão do arquivo para minúsculas
+      const extensao = file.name.split('.').pop()?.toLowerCase()
 
       if (!['xlsx', 'xls', 'csv'].includes(extensao)) {
-        this.erro = 'Formato inválido. Use XLSX, XLS ou CSV.' // Valida se a extensão é permitida
+        this.erro = 'Formato inválido. Use XLSX, XLS ou CSV.'
         return
       }
 
@@ -372,150 +342,135 @@ export const useUploadStore = defineStore('upload', {
       }
 
       try {
-        XLSX ??= await import('xlsx') // Baixa a biblioteca de planilhas na primeira vez que for usada
-        const buffer = await file.arrayBuffer() // Converte o arquivo carregado em um buffer binário ArrayBuffer
+        XLSX ??= await import('xlsx')
+        const buffer = await file.arrayBuffer()
 
-        // CSV: lê como texto UTF-8 (senão "Indústria" vira "IndÃºstria" e "R$ 1.850,00" vira "R$Â 1.850,00")
-        // e com raw: true (senão "05/03/2021" é lido como mês/dia e vira 3 de maio).
         const workbook = extensao === 'csv'
           ? XLSX.read(new TextDecoder('utf-8').decode(buffer).replace(/^﻿/, ''), { type: 'string', raw: true })
-          : XLSX.read(buffer, { type: 'array' }) // Lê o arquivo binário usando a biblioteca SheetJS
+          : XLSX.read(buffer, { type: 'array' })
 
-        const nomeAba = workbook.SheetNames[0] // Identifica o nome da primeira aba da planilha
-        const worksheet = workbook.Sheets[nomeAba] // Obtém os dados da primeira aba
+        const nomeAba = workbook.SheetNames[0]
+        const worksheet = workbook.Sheets[nomeAba]
 
-        this.dadosOriginais = XLSX.utils.sheet_to_json(worksheet, { defval: '' }) // Converte a aba do Excel em um array de objetos JSON (células vazias viram string vazia)
+        this.dadosOriginais = XLSX.utils.sheet_to_json(worksheet, { defval: '' })
 
         if (!this.dadosOriginais.length) {
-          this.erro = 'A planilha está vazia.' // Valida se o arquivo JSON gerado está vazio
+          this.erro = 'A planilha está vazia.'
           return
         }
 
-        this.tratarDados() // Chama o método responsável por higienizar e validar as linhas
+        this.tratarDados()
         this.registrarUploadHistorico(file.name)
       } catch (error) {
-        console.error(error) // Exibe o erro técnico no console para debug
-        this.erro = 'Não foi possível ler a planilha.' // Define mensagem amigável caso ocorra falha de leitura
+        console.error(error)
+        this.erro = 'Não foi possível ler a planilha.'
       }
     },
 
 
     tratarDados() {
-      const codigosEncontrados = new Set() // Cria um Set temporário para rastrear códigos duplicados
+      const codigosEncontrados = new Set()
 
       this.dadosTratados = this.dadosOriginais.map((linha, indice) => {
-        const novaLinha = {} // Cria um novo objeto higienizado para a linha atual
-        const erros = [] // Cria um array para armazenar os erros encontrados nesta linha
-        const numeroLinha = indice + 2 // Calcula o número real da linha no Excel (Linha 1 = cabeçalho)
+        const novaLinha = {}
+        const erros = []
+        const numeroLinha = indice + 2
 
-        // 1. REMOVE ESPAÇOS EM BRANCO
         for (const [chave, valor] of Object.entries(linha)) {
-          novaLinha[chave] = typeof valor === 'string' ? valor.trim() : valor // Aplica trim se for texto, senão mantém o valor original
+          novaLinha[chave] = typeof valor === 'string' ? valor.trim() : valor
         }
 
-        // 2. CÓDIGO DO CLIENTE
         if (novaLinha.codigo_cliente !== '' && novaLinha.codigo_cliente != null) {
-          novaLinha.codigo_cliente = String(novaLinha.codigo_cliente).trim().toUpperCase() // Padroniza o código para maiúsculas e remove espaços
+          novaLinha.codigo_cliente = String(novaLinha.codigo_cliente).trim().toUpperCase()
         }
 
         if (!novaLinha.codigo_cliente) {
-          erros.push('codigo_cliente está em branco.') // Valida se o código está vazio
+          erros.push('codigo_cliente está em branco.')
         } else {
-          const padrao = /^CTI\d{3}$/ // Expressão regular exigindo o formato CTI seguido de 3 dígitos (ex: CTI001)
+          const padrao = /^CTI\d{3}$/
           if (!padrao.test(novaLinha.codigo_cliente)) {
-            erros.push('codigo_cliente inválido. Use CTI001, CTI002...') // Valida se o formato do código está correto
+            erros.push('codigo_cliente inválido. Use CTI001, CTI002...')
           }
 
           if (codigosEncontrados.has(novaLinha.codigo_cliente)) {
-            erros.push(`codigo_cliente duplicado: ${novaLinha.codigo_cliente}.`) // Valida se o código já apareceu antes na planilha
+            erros.push(`codigo_cliente duplicado: ${novaLinha.codigo_cliente}.`)
           } else {
-            codigosEncontrados.add(novaLinha.codigo_cliente) // Adiciona o código ao Set para checagem de duplicidade futura
+            codigosEncontrados.add(novaLinha.codigo_cliente)
           }
         }
 
-        // 3. NOME DO CLIENTE
         if (!novaLinha.nome_cliente || String(novaLinha.nome_cliente).trim() === '') {
-          erros.push('nome_cliente está em branco.') // Valida se o nome do cliente foi preenchido
+          erros.push('nome_cliente está em branco.')
         }
 
-        // 4. CONSULTOR
         if (!novaLinha.consultor || String(novaLinha.consultor).trim() === '') {
-          erros.push('consultor está em branco.') // Valida se o consultor foi preenchido
+          erros.push('consultor está em branco.')
         }
 
-        // 5. SEGMENTO
         if (!novaLinha.segmento || String(novaLinha.segmento).trim() === '') {
-          erros.push('segmento está em branco.') // Valida se o segmento foi preenchido
+          erros.push('segmento está em branco.')
         } else {
           const chave = simplificar(novaLinha.segmento)
           if (Object.hasOwn(SEGMENTOS, chave)) {
-            novaLinha.segmento = SEGMENTOS[chave] // Usa o nome oficial
+            novaLinha.segmento = SEGMENTOS[chave]
           } else {
             erros.push(`segmento não reconhecido: ${novaLinha.segmento}. Use Indústria, Comércio, Serviços, Saúde, Educação ou Tecnologia.`)
           }
         }
 
-        // 6. NÍVEL DO CLIENTE
         if (novaLinha.nivel_cliente !== '' && novaLinha.nivel_cliente != null) {
-          novaLinha.nivel_cliente = String(novaLinha.nivel_cliente).trim().toUpperCase() // Padroniza nível para maiúsculas
+          novaLinha.nivel_cliente = String(novaLinha.nivel_cliente).trim().toUpperCase()
         }
 
         if (!novaLinha.nivel_cliente) {
-          erros.push('nivel_cliente está em branco.') // Valida se o nível foi preenchido
+          erros.push('nivel_cliente está em branco.')
         } else if (!['A', 'B', 'C'].includes(novaLinha.nivel_cliente)) {
-          erros.push(`nivel_cliente inválido: ${novaLinha.nivel_cliente}. Permitido somente A, B ou C.`) // Valida se o nível é estritamente A, B ou C
+          erros.push(`nivel_cliente inválido: ${novaLinha.nivel_cliente}. Permitido somente A, B ou C.`)
         }
 
-        // 7. FATURAMENTO ANUAL
         if (novaLinha.faturamento_anual === '' || novaLinha.faturamento_anual === null || novaLinha.faturamento_anual === undefined) {
-          erros.push('faturamento_anual está em branco.') // Valida se o faturamento foi preenchido
+          erros.push('faturamento_anual está em branco.')
         } else {
           let valor = novaLinha.faturamento_anual
           if (typeof valor === 'string') {
-            // Mesma regra do backend: aceita 1850000 · 1850000.50 · 1.850.000,50 · R$ 1.850.000,50
-            valor = valor.replace('R$', '').replace(/[^\d,.-]/g, '') // descarta espaços e símbolos
-            if (valor.includes(',')) valor = valor.replace(/\./g, '').replace(',', '.') // formato brasileiro
-            else if (valor.indexOf('.') !== valor.lastIndexOf('.')) valor = valor.replace(/\./g, '') // 1.850.000
-            if (valor === '') valor = 'x' // só símbolos: força "inválido"
+            valor = valor.replace('R$', '').replace(/[^\d,.-]/g, '')
+            if (valor.includes(',')) valor = valor.replace(/\./g, '').replace(',', '.')
+            else if (valor.indexOf('.') !== valor.lastIndexOf('.')) valor = valor.replace(/\./g, '')
+            if (valor === '') valor = 'x'
           }
           const numero = Number(valor)
           if (isNaN(numero)) {
-            erros.push('faturamento_anual inválido.') // Valida se a conversão gerou um número válido
+            erros.push('faturamento_anual inválido.')
             novaLinha.faturamento_anual_num = null
           } else if (numero <= 0) {
-            erros.push('faturamento_anual deve ser maior que zero.') // Mesma regra do @Positive do backend
+            erros.push('faturamento_anual deve ser maior que zero.')
             novaLinha.faturamento_anual_num = null
           } else {
-            // preserve numeric value for aggregations and keep a formatted display string
             novaLinha.faturamento_anual_num = numero
-            novaLinha.faturamento_anual = numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) // Formata o número de volta para o padrão monetário BRL (R$)
+            novaLinha.faturamento_anual = numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
           }
         }
 
-        // 8. SERVIÇOS CONTRATADOS
         if (!novaLinha.servicos_contratados || String(novaLinha.servicos_contratados).trim() === '') {
-          erros.push('servicos_contratados está em branco.') // Valida se os serviços foram preenchidos
+          erros.push('servicos_contratados está em branco.')
         }
 
-        // 9. DATA DE CONTRATAÇÃO
         if (!novaLinha.data_contratacao) {
-          erros.push('data_contratacao está em branco.') // Valida se a data foi preenchida
+          erros.push('data_contratacao está em branco.')
         } else {
           const valorData = novaLinha.data_contratacao
           if (typeof valorData === 'number') {
-            const data = XLSX.SSF.parse_date_code(valorData) // Converte o número serial interno do Excel em objeto de data estruturado
+            const data = XLSX.SSF.parse_date_code(valorData)
             if (data && data.y >= 1990) {
-              const dia = String(data.d).padStart(2, '0') // Garante 2 dígitos para o dia
-              const mes = String(data.m).padStart(2, '0') // Garante 2 dígitos para o mês
-              novaLinha.data_contratacao = `${dia}/${mes}/${data.y}` // Formata para o padrão DD/MM/AAAA
-              // also preserve a Date object for aggregations
+              const dia = String(data.d).padStart(2, '0')
+              const mes = String(data.m).padStart(2, '0')
+              novaLinha.data_contratacao = `${dia}/${mes}/${data.y}`
               novaLinha.data_contratacao_date = new Date(data.y, data.m - 1, data.d)
             } else {
-              erros.push('data_contratacao inválida. Use uma data a partir de 1990.') // Conversão falhou ou data antiga
+              erros.push('data_contratacao inválida. Use uma data a partir de 1990.')
               novaLinha.data_contratacao_date = null
             }
           } else {
-            // Mesma regra do backend: DD/MM/AAAA (ou D/M/AAAA) ou AAAA-MM-DD, a partir de 1990
             const texto = String(valorData).trim()
             let d, m, y
             let partes = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
@@ -533,33 +488,29 @@ export const useUploadStore = defineStore('upload', {
           }
         }
 
-        // 10. CIDADE: campo opcional (pode vir vazio)
-
-        // 11. UF: opcional, mas se vier preenchida precisa ter 2 letras (mesma regra do DTO)
         if (typeof novaLinha.uf === 'string') {
-          novaLinha.uf = novaLinha.uf.trim().toUpperCase() // Padroniza UF para maiúsculas
+          novaLinha.uf = novaLinha.uf.trim().toUpperCase()
         }
 
         if (novaLinha.uf && !/^[A-Z]{2}$/.test(novaLinha.uf)) {
-          erros.push('uf inválida. Use 2 letras, ex: SP.') // Valida se a UF possui exatamente 2 letras
+          erros.push('uf inválida. Use 2 letras, ex: SP.')
         }
 
-        // RESULTADO DA LINHA
-        novaLinha.numero_linha = numeroLinha // Atribui o número da linha física do Excel
-        novaLinha.erros = erros // Atribui a lista de erros acumulados desta linha
+        novaLinha.numero_linha = numeroLinha
+        novaLinha.erros = erros
 
-        return novaLinha // Retorna o objeto tratado para o array de dados tratados
+        return novaLinha
       })
     },
 
 
     limpar() {
-      this.arquivo = null // Reseta o arquivo carregado
-      this.dadosOriginais = [] // Limpa os dados brutos
-      this.dadosTratados = [] // Limpa os dados tratados
-      this.erro = '' // Limpa mensagens de erro
-      this.dataUpload = null // Reseta a data e hora do upload
-      this.resultadoEnvio = null // Limpa o resultado do envio ao backend
+      this.arquivo = null
+      this.dadosOriginais = []
+      this.dadosTratados = []
+      this.erro = ''
+      this.dataUpload = null
+      this.resultadoEnvio = null
       this.erroEnvio = ''
       this.clientesPreparados = null
       this.errosBackend = []

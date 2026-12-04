@@ -56,7 +56,6 @@ class DashboardServiceIntegrationTest {
         assertThat(estatisticas.get("totalClientes").asInt()).isEqualTo(2);
         assertThat(estatisticas.get("resumo").get("total").asInt()).isEqualTo(1200);
 
-        // Sem loteId: devolve o último lote PROCESSADO
         assertThat(dashboardService.obter(null).get("lote")).isEqualTo(lote);
 
         var lotes = dashboardService.listarLotes();

@@ -9,7 +9,7 @@ const authStore = useAuthStore()
 const email = ref('')
 const password = ref('')
 const errorMessage = ref('')
-const mostrarAjuda = ref(false) // mostra como recuperar o acesso
+const mostrarAjuda = ref(false)
 
 const loading = computed(() => authStore.loading)
 

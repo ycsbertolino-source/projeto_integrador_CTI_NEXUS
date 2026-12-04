@@ -15,7 +15,6 @@ const error = ref('')
 const success = ref('')
 const salvando = ref(false)
 
-// Cadastra pela API (POST /api/auth/register) e, se "Ativo", já aprova (PATCH .../status)
 async function salvarUsuario() {
   error.value = ''
   success.value = ''

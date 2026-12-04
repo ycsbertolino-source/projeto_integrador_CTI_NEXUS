@@ -1,6 +1,6 @@
 <script setup>
 defineProps({
-  as: { type: String, default: 'article' }, // permite usar como <form>, <div>, <aside> etc.
+  as: { type: String, default: 'article' },
 })
 </script>
 

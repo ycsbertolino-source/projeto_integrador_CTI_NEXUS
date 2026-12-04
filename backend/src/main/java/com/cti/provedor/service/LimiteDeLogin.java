@@ -10,16 +10,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/**
- * Freia quem tenta adivinhar senhas: depois de 5 senhas erradas para o mesmo e-mail,
- * o login desse e-mail fica bloqueado por 15 minutos (HTTP 429). Fica na memória do servidor.
- */
 @Component
 public class LimiteDeLogin {
 
     static final int MAX_FALHAS = 5;
     static final Duration BLOQUEIO = Duration.ofMinutes(15);
-    private static final int MAX_EMAILS_GUARDADOS = 10_000;  // evita a memória crescer sem fim
+    private static final int MAX_EMAILS_GUARDADOS = 10_000;
 
     private record Tentativas(int falhas, Instant inicio) {}
 
@@ -30,7 +26,6 @@ public class LimiteDeLogin {
 
     LimiteDeLogin(Clock relogio) { this.relogio = relogio; }
 
-    /** Lança 429 se o e-mail estiver bloqueado. */
     public void verificar(String email) {
         Tentativas t = tentativas.get(chave(email));
         if (t == null) return;
@@ -53,7 +48,6 @@ public class LimiteDeLogin {
                 : new Tentativas(t.falhas() + 1, t.inicio()));
     }
 
-    /** Senha certa: zera a contagem. */
     public void limpar(String email) { tentativas.remove(chave(email)); }
 
     private boolean expirou(Tentativas t) {

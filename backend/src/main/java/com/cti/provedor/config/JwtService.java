@@ -12,7 +12,6 @@ import java.util.Optional;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
 
-/** Cria o JWT no login e confere se um token é válido e não expirou. */
 @Service
 public class JwtService {
 
@@ -30,11 +29,11 @@ public class JwtService {
     public String gerar(Usuario usuario) {
         Instant agora = Instant.now();
         return Jwts.builder()
-                .subject(usuario.getEmail())                   // dono do token
-                .claim("perfil", usuario.getPerfil().name())   // USER ou ADMIN
+                .subject(usuario.getEmail())
+                .claim("perfil", usuario.getPerfil().name())
                 .issuedAt(Date.from(agora))
                 .expiration(Date.from(agora.plusSeconds(expiracaoSegundos)))
-                .signWith(chave).compact();                   // ninguém consegue falsificar
+                .signWith(chave).compact();
     }
 
     public Optional<String> emailDoToken(String token) {
@@ -42,7 +41,7 @@ public class JwtService {
             Claims c = Jwts.parser().verifyWith(chave).build().parseSignedClaims(token).getPayload();
             return Optional.ofNullable(c.getSubject());
         } catch (JwtException | IllegalArgumentException e) {
-            return Optional.empty();  // falso ou vencido
+            return Optional.empty();
         }
     }
 

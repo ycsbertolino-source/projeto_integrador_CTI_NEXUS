@@ -1,10 +1,8 @@
 @import "tailwindcss";
 
-/* Diga ao Tailwind v4 para escutar todos os arquivos Vue e HTML */
 @source "./**/*.vue";
 @source "./index.html";
 
-/* Tokens de cor do tema escuro — usados nos <style scoped> de cada componente */
 @theme {
 	--color-app-bg: #050b14;
 	--color-surface: #0b1220;

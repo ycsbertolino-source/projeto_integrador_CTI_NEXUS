@@ -1,11 +1,10 @@
 import { createApp } from 'vue'
-import App from './App.vue' // Importa o componente raiz da aplicação
+import App from './App.vue'
 import { createPinia } from 'pinia'
-import router from './router/index.js' // Importa as rotas de src/router/index.js
-import './style.css' // Importa o Tailwind CSS (se houver)
+import router from './router/index.js'
+import './style.css'
 
 function showErrorOverlay(title, message) {
-	// Só em desenvolvimento: em produção o usuário não deve ver detalhes técnicos
 	if (!import.meta.env.DEV) return
 	try {
 		let overlay = document.getElementById('dev-error-overlay')
@@ -28,7 +27,6 @@ function showErrorOverlay(title, message) {
 		}
 		overlay.innerText = title + "\n\n" + message
 	} catch (e) {
-		// ignore
 	}
 }
 
@@ -50,9 +48,9 @@ try {
 		showErrorOverlay('Unhandled rejection', (ev.reason && ev.reason.stack) || String(ev.reason))
 	})
 
-	app.use(createPinia()) // Registra o Pinia na aplicação
-	app.use(router) // Registra o Vue Router na aplicação
-	app.mount('#app') // Monta a aplicação no elemento com id "app"
+	app.use(createPinia())
+	app.use(router)
+	app.mount('#app')
 	console.log('App mounted')
 } catch (err) {
 	console.error('Failed to mount app:', err)

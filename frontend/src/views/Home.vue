@@ -1,8 +1,4 @@
 <script setup>
-// Sistema CTI Insights — Home institucional
-// Fonts sugeridas (adicionar no index.html):
-// Space Grotesk (títulos), Inter (corpo), JetBrains Mono (dados/labels)
-
 const kpis = [
  { label: 'FATURAMENTO', value: 'R$ 842K', delta: '↑ 12,4%' },
  { label: 'CLIENTES NÍVEL A', value: '37', delta: '↑ 3 novos' },
@@ -52,7 +48,6 @@ const stats = [
 <template>
  <div class="bg-[#050505] text-slate-100 font-sans">
 
- <!-- NAV -->
  <nav class="sticky top-0 z-50 bg-[#071026]/70 backdrop-blur-sm border-b border-white/6 shadow-sm">
  <div class="max-w-[1180px] mx-auto px-10 h-[76px] flex items-center justify-between">
  <div class="flex items-center gap-3">
@@ -78,7 +73,6 @@ const stats = [
  </div>
  </nav>
 
- <!-- HERO -->
  <header class="relative overflow-hidden bg-gradient-to-br from-[#061226] via-[#071226]/60 to-[#070708] text-white py-24 md:py-[120px] border-b border-white/10">
  <div class="pointer-events-none absolute -top-[28%] -right-[4%] w-[720px] h-[720px] rounded-full bg-gradient-to-tr from-blue-700/30 via-blue-600/20 to-transparent blur-3xl"></div>
  <div class="pointer-events-none absolute -bottom-[40%] -left-[8%] w-[500px] h-[500px] rounded-full bg-emerald-500/8 blur-3xl"></div>
@@ -114,7 +108,6 @@ const stats = [
  </div>
  </div>
 
- <!-- Mock dashboard card -->
  <div class="bg-[#071829]/70 border border-white/10 rounded-[28px] p-6 md:p-7 backdrop-blur-md shadow-[0_30px_80px_rgba(15,118,110,0.18)] ring-1 ring-white/5">
  <div class="flex justify-between items-center mb-5">
  <span class="font-mono text-[11px] md:text-[12px] text-slate-300 uppercase tracking-[0.18em]">Visão Geral · Q3 2026</span>
@@ -142,7 +135,6 @@ const stats = [
  </div>
  </header>
 
- <!-- PROBLEMA -->
  <section id="problema" class="py-24 bg-transparent">
  <div class="max-w-[1180px] mx-auto px-10">
  <div class="font-mono text-[11.5px] tracking-widest uppercase text-blue mb-3">O problema</div>
@@ -163,7 +155,6 @@ const stats = [
  </div>
  </section>
 
- <!-- FLUXO -->
  <section id="fluxo" class="relative overflow-hidden border-y border-white/8 py-24 bg-gradient-to-b from-[#020d1f] via-[#06182d] to-[#020812]">
  <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.18),_transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.12),_transparent_30%)]"></div>
  <div class="relative z-10 max-w-[1180px] mx-auto px-10">
@@ -185,7 +176,6 @@ const stats = [
  </div>
  </section>
 
- <!-- RESULTADOS -->
  <section id="resultados" class="relative overflow-hidden bg-[#050505] text-white py-20 md:py-24 border-t border-white/10">
  <div class="absolute inset-0 z-0">
  <div class="absolute left-[8%] top-[58%] h-px w-[30%] bg-gradient-to-r from-transparent via-blue-400/40 to-blue-400/0"></div>
@@ -216,7 +206,6 @@ const stats = [
  </div>
  </section>
 
- <!-- CTA FINAL -->
  <section id="login" class="relative overflow-hidden bg-[#050505] py-28 border-t border-white/10">
  <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
  <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(59,130,246,0.18),_transparent_35%)]"></div>
@@ -231,7 +220,6 @@ const stats = [
  </div>
  </section>
 
- <!-- FOOTER -->
  <footer class="bg-black text-slate-300 py-10 border-t border-white/10">
  <div class="max-w-[1180px] mx-auto px-10 flex justify-between text-[12.5px]">
  <span class="font-mono text-white">CTI NEXUS</span>

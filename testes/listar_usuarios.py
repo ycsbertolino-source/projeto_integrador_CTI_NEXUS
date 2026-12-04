@@ -1,12 +1,3 @@
-"""
-listar_usuarios.py — mostra os usuários gravados no banco (via backend Java).
-
-Uso (na raiz do projeto):
-  python testes/listar_usuarios.py                                        # backend local
-  python testes/listar_usuarios.py --back https://cti-api-SEUNOME.onrender.com
-
-O login usa ADMIN_EMAIL e ADMIN_PASSWORD (variáveis de ambiente ou backend/.env).
-"""
 import argparse
 import getpass
 import json

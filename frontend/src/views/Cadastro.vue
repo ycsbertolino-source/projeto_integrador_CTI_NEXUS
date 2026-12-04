@@ -95,7 +95,6 @@ const handleRegister = async () => {
     return
   }
 
-  // Mesma regra do backend (AuthDtos.CadastroRequest): 8 a 72, com letras e números
   if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(form.value.password)) {
     errorMessage.value = 'A senha deve ter de 8 a 72 caracteres, com letras e números.'
     return

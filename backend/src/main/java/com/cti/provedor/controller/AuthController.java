@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Quatro rotas: cadastro, login, "quem sou eu" e health. */
 @RestController
 @RequestMapping("/api")
 public class AuthController {
@@ -35,12 +34,12 @@ public class AuthController {
 
     @PostMapping("/auth/register") @ResponseStatus(HttpStatus.CREATED)
     public MensagemResponse cadastrar(@Valid @RequestBody CadastroRequest req) {
-        return auth.cadastrar(req);  // cria o usuário como PENDENTE
+        return auth.cadastrar(req);
     }
 
     @PostMapping("/auth/login")
     public LoginResponse entrar(@Valid @RequestBody LoginRequest req) {
-        return auth.entrar(req);  // confere a senha e devolve o token JWT
+        return auth.entrar(req);
     }
 
     @GetMapping("/auth/me")
@@ -48,7 +47,7 @@ public class AuthController {
         return UsuarioDto.de(usuarios.atual(authentication));
     }
 
-    @PatchMapping("/auth/senha")  // o usuário logado troca a própria senha
+    @PatchMapping("/auth/senha")
     public MensagemResponse trocarSenha(@Valid @RequestBody TrocarSenhaRequest req, Authentication authentication) {
         usuarios.trocarSenha(usuarios.atual(authentication), req.senhaAtual(), req.novaSenha());
         return new MensagemResponse("Senha alterada com sucesso.");
