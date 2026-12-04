@@ -23,6 +23,11 @@ const formatar = (n) => props.moeda
   ? Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
   : Number(n).toLocaleString('pt-BR')
 
+function rotuloQueCabe(texto, larguraGrafico) {
+  const t = String(texto)
+  return t.includes(' ') && t.length * 7 > larguraGrafico / 2 - 20 ? t.split(' ') : t
+}
+
 function desenhar() {
   grafico?.destroy()
   const rosca = props.tipo === 'doughnut'
@@ -49,7 +54,12 @@ function desenhar() {
         legend: { display: rosca, position: 'bottom' },
         tooltip: { callbacks: { label: (c) => ` ${c.label}: ${formatar(c.parsed?.[eixoValor] ?? c.parsed)}` } },
       },
-      scales: rosca ? {} : { [eixoValor]: { beginAtZero: true, ticks: { callback: (v) => formatar(v) } } },
+      scales: rosca ? {} : {
+        [eixoValor]: { beginAtZero: true, ticks: { callback: (v) => formatar(v) } },
+        ...(props.horizontal && {
+          y: { ticks: { callback(v) { return rotuloQueCabe(this.getLabelForValue(v), this.chart.width) } } },
+        }),
+      },
     },
   })
 }

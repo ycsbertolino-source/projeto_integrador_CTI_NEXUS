@@ -142,7 +142,7 @@ h1 {
 }
 .settings-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 18px;
 }
 .settings-panel {
@@ -253,7 +253,6 @@ input:disabled {
 }
 @media (max-width: 700px) {
   .page-header { flex-direction: column; align-items: flex-start; }
-  .settings-grid { grid-template-columns: 1fr; }
   .primary-button, .outline-button, .danger-button { width: 100%; }
 }
 </style>

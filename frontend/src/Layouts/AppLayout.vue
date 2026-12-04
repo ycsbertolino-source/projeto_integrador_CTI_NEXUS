@@ -23,11 +23,11 @@ function handleLogout() {
       </div>
 
       <nav>
-        <router-link to="/app/upload"><span class="nav-icon">↑</span> Upload</router-link>
-        <router-link to="/app/dashboard"><span class="nav-icon">▥</span> Gráficos</router-link>
-        <router-link to="/app/relatorios"><span class="nav-icon">📄</span> Relatórios</router-link>
-        <router-link v-if="authStore.user?.role === 'admin'" to="/app/usuarios"><span class="nav-icon">◎</span> Usuários</router-link>
-        <router-link to="/app/configuracoes"><span class="nav-icon">⚙</span> Configurações</router-link>
+        <router-link to="/app/upload"><span class="nav-icon">↑</span><span class="nav-label">Upload</span></router-link>
+        <router-link to="/app/dashboard"><span class="nav-icon">▥</span><span class="nav-label">Gráficos</span></router-link>
+        <router-link to="/app/relatorios"><span class="nav-icon">📄</span><span class="nav-label">Relatórios</span></router-link>
+        <router-link v-if="authStore.user?.role === 'admin'" to="/app/usuarios"><span class="nav-icon">◎</span><span class="nav-label">Usuários</span></router-link>
+        <router-link to="/app/configuracoes"><span class="nav-icon">⚙</span><span class="nav-label nav-label-longo">Configurações</span><span class="nav-label nav-label-curto">Ajustes</span></router-link>
       </nav>
 
       <div class="sidebar-user">
@@ -145,6 +145,8 @@ function handleLogout() {
 }
 
 .router-link-active .nav-icon { color: white; }
+
+.nav-label-curto { display: none; }
 
 .sidebar-user {
   margin-top: auto;
@@ -264,16 +266,29 @@ function handleLogout() {
     flex-direction: row;
     justify-content: space-around;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
   }
 
   .sidebar a {
-    padding: 8px 6px;
-    font-size: 0.68rem;
-    text-align: center;
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
     justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 0.62rem;
+    text-align: center;
   }
+
+  .nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-label-longo { display: none; }
+  .nav-label-curto { display: inline; }
 
   .content {
     padding: 18px 16px 90px;
